@@ -2,6 +2,7 @@ import rows from "./foods.json" with { type: "json" };
 
 export type Item = { stock?: number; target?: number; done?: boolean };
 export type List = Record<string, Item>;
+export const maxQuantity = 99999;
 
 export const foods = rows.map(row => {
   const [id, group, name, unit, base, pack] = row as [string,string,string,string,number,number];
@@ -40,6 +41,7 @@ export function change(list: List, form: URLSearchParams): List | null {
       const raw = form.get(id);
       if (!raw || !/^\d{1,5}(\.\d{1,2})?$/.test(raw)) return null;
       const value = Number(raw);
+      if (value > maxQuantity) return null;
       if (action === "target") {
         if (!Number.isInteger(value)) return null;
         item.target = value === base ? undefined : value;

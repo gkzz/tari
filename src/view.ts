@@ -1,4 +1,4 @@
-import { buy, foods, type List } from "./food.ts";
+import { buy, foods, maxQuantity, type List } from "./food.ts";
 
 const groups = { meat: "お肉", vegetables: "野菜・きのこ", chilled: "豆腐・卵・その他", frozen: "冷凍野菜", pantry: "常備品・調味料" };
 const notices = {
@@ -31,7 +31,7 @@ export function render(path: string, list: List, rev: number, msg: string | null
         rows += `<label>${name}<input type="checkbox" name="${id}" ${item.stock ? "checked" : ""}></label>`;
       } else {
         rows += `<label><span>${name}<small>${target ? "初期値 " + base : "基準 " + goal}${unit}</small></span>
-          <span><input type="number" required min="0" max="99999" name="${id}" inputmode="${target ? "numeric" : "decimal"}"
+          <span><input type="number" required min="0" max="${maxQuantity}" name="${id}" inputmode="${target ? "numeric" : "decimal"}"
             step="${target ? 1 : 0.01}" value="${target ? goal : item.stock ?? 0}"> ${unit}</span></label>`;
       }
     }

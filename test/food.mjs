@@ -12,6 +12,20 @@ test("不足量と販売単位", () => {
   ]) assert.equal(buy(find(id),{ stock }),expected,id);
   assert.equal(buy(find("egg"), {target:0}),0);
 });
+test("残量は99999まで受け付け、小数でも上限を超えたら拒否する", () => {
+  const form = new URLSearchParams({ action: "stock" });
+  for (const { id, group } of foods) {
+    if (group !== "pantry") form.set(id, "0");
+  }
+  for (const value of ["99998.99", "99999"]) {
+    form.set("pork", value);
+    assert.equal(change({}, form)?.pork.stock, Number(value));
+  }
+  for (const value of ["99999.01", "99999.99"]) {
+    form.set("pork", value);
+    assert.equal(change({}, form), null);
+  }
+});
 test("余分なキーを保存せず不正な残量は拒否", () => {
   assert.equal(change({},new URLSearchParams("action=stock&pork=-1")),null);
   assert.equal(change({},new URLSearchParams("action=check&id=unknown")),null);
