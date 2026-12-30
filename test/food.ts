@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { foods, buy, change, parseList } from "../src/food.ts";
+import { foods, buy, change, countRemaining, parseList } from "../src/food.ts";
+import { groups } from "../src/view.ts";
 
 test("parses empty lists and optional item fields", () => {
   assert.deepEqual(parseList("{}"), {});
@@ -64,4 +65,50 @@ test("drops extra keys and rejects invalid stock values", () => {
   assert.equal(change({},new URLSearchParams("action=stock&pork=-1")),null);
   assert.equal(change({},new URLSearchParams("action=check&id=unknown")),null);
   assert.deepEqual(change({egg:{stock:3,done:true,target:6}},new URLSearchParams("action=reset")), {egg:{target:6}});
+});
+
+test("catalog entries have valid labels, groups and quantities", () => {
+  for (const { id, group, name, unit, base, pack } of foods) {
+    for (const text of [id, group, name, unit]) {
+      assert.ok(typeof text === "string" && text.trim().length > 0, id);
+    }
+    assert.ok(Object.hasOwn(groups, group), id);
+    assert.ok(Number.isInteger(base) && base > 0, id);
+    assert.ok(Number.isInteger(pack) && pack > 0, id);
+  }
+});
+
+test("remaining purchases include selected staples and exclude checked items", () => {
+  const initial = countRemaining({});
+  assert.equal(countRemaining({ extra0: { stock: 1 } }), initial + 1);
+  assert.equal(countRemaining({ extra0: { stock: 1, done: true } }), initial);
+  assert.equal(countRemaining({ pork: { done: true } }), initial - 1);
+});
+
+function quantityForm(action: "stock" | "target", value: string) {
+  const form = new URLSearchParams({ action });
+  for (const food of foods) {
+    if (food.group !== "pantry") form.set(food.id, food.id === "pork" ? value : "0");
+  }
+  return form;
+}
+
+test("accepts browser number syntax and valid hundredths", () => {
+  for (const raw of [".5", "1.000", "1e2", "29e-2", "0.29", "99998.99"]) {
+    assert.equal(change({}, quantityForm("stock", raw))?.pork?.stock, Number(raw), raw);
+  }
+  assert.equal(change({}, quantityForm("target", "1e2"))?.pork?.target, 100);
+});
+
+test("rejects blank, nondecimal and nonfinite input", () => {
+  for (const raw of ["", " ", "0x10", "NaN", "Infinity", "1e999", "-1"]) {
+    assert.equal(change({}, quantityForm("stock", raw)), null, raw);
+  }
+});
+
+test("applies the same precision limits to forms and saved items", () => {
+  for (const [field, raw] of [["stock", "0.001"], ["stock", "1e-3"], ["target", "1.5"]] as const) {
+    assert.equal(change({}, quantityForm(field, raw)), null);
+    assert.throws(() => parseList(JSON.stringify({ pork: { [field]: Number(raw) } })), TypeError);
+  }
 });

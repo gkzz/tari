@@ -15,6 +15,32 @@ test("saves stock and purchase checks across reloads", async ({ page }) => {
   await expect(page.locator("#row-pork")).toHaveAttribute("aria-pressed", "true");
 });
 
+test("counts selected pantry items on every screen", async ({ page }) => {
+  await page.goto("/");
+  const initial = Number(await page.locator("header div > b").last().innerText());
+  await page.locator('input[name="extra0"]').check();
+  await page.getByRole("button", { name: "保存して買い物リストを見る" }).click();
+
+  for (const path of ["/", "/list", "/target"]) {
+    await page.goto(path);
+    await expect(page.locator("header")).toContainText(`未購入 ${initial + 1} 品`);
+  }
+});
+
+test("accepts browser-valid decimal and exponent stock values in one save", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[name="pork"]').fill(".5");
+  await page.locator('input[name="cabbage"]').fill("1.000");
+  await page.locator('input[name="chicken"]').fill("1e2");
+  await page.getByRole("button", { name: "保存して買い物リストを見る" }).click();
+
+  await expect(page).toHaveURL(/\/list$/);
+  await page.getByRole("link", { name: "残量入力" }).click();
+  await expect(page.locator('input[name="pork"]')).toHaveValue("0.5");
+  await expect(page.locator('input[name="cabbage"]')).toHaveValue("1");
+  await expect(page.locator('input[name="chicken"]')).toHaveValue("100");
+});
+
 test("saves weekly targets and preserves them when starting a new week", async ({ page }) => {
   await page.goto("/");
   await page.locator('input[name="pork"]').fill("150");

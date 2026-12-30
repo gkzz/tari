@@ -1,6 +1,6 @@
-import { buy, foods, maxQuantity, type List } from "./food.ts";
+import { buy, countRemaining, foods, maxQuantity, type List } from "./food.ts";
 
-const groups = { meat: "お肉", vegetables: "野菜・きのこ", chilled: "豆腐・卵・その他", frozen: "冷凍野菜", pantry: "常備品・調味料" };
+export const groups = { meat: "お肉", vegetables: "野菜・きのこ", chilled: "豆腐・卵・その他", frozen: "冷凍野菜", pantry: "常備品・調味料" };
 const notices = {
   conflict: "別の更新があったため、直前の操作は保存されませんでした。最新の内容を確認し、もう一度操作してください。",
   saved: "基準量を保存しました。",
@@ -13,14 +13,14 @@ export function render(path: string, list: List, rev: number, msg: string | null
   const note = msg && Object.hasOwn(notices, msg) ? notices[msg as keyof typeof notices] : "";
   const form = (action: string) => `<form method="post" action="/save">
     <input type="hidden" name="rev" value="${rev}"><input type="hidden" name="action" value="${action}">`;
-  let left = 0, content = "";
+  const left = countRemaining(list);
+  let content = "";
   for (const [group, title] of Object.entries(groups)) {
     if (target && group === "pantry") continue;
     let rows = "";
     for (const f of foods.filter(f => f.group === group)) {
       const { id, name, base, pack, unit } = f;
       const item = list[id] ?? {}, goal = item.target ?? base, qty = buy(f, item);
-      if (qty && !item.done) left++;
       if (shopping) {
         if (!qty) continue;
         const amount = group === "frozen" ? `1袋（${qty}g）` :
