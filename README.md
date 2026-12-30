@@ -60,9 +60,12 @@ a save because your form is out of date, reload the page and reapply your edits.
 ## Development
 
 ```bash
-mise run test       # Run unit tests
-mise run typecheck  # Check TypeScript types
-mise run check      # Run both checks, as in CI
+mise run test:unit         # Run unit tests
+mise run test:integration  # Run HTTP and SQLite integration tests
+mise run test              # Run both test suites
+mise run typecheck         # Check application and test types
+mise run check             # Run tests and type checks
+mise run check:all         # Include browser tests
 ```
 
 Node.js runs the TypeScript server and tests directly without a build or
@@ -75,7 +78,7 @@ JavaScript to avoid a build step.
 
 ### Browser tests
 
-Run the Chromium tests separately from the unit tests and type checks.
+Run the Chromium tests separately from unit and integration tests.
 Only `test/e2e/tsconfig.json` adds DOM types for Playwright.
 
 ```bash

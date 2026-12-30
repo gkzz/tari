@@ -13,8 +13,16 @@ outputs = ["node_modules/.tari-installed"]
 run = "pnpm install --frozen-lockfile --ignore-scripts && touch node_modules/.tari-installed"
 
 [tasks.test]
+description = "Run unit and integration tests"
+depends = ["test:unit", "test:integration"]
+
+[tasks."test:unit"]
 description = "Run unit tests"
-run = "node --test test/*.ts"
+run = "node --test test/unit/*.test.ts"
+
+[tasks."test:integration"]
+description = "Run HTTP and SQLite integration tests"
+run = "node --test test/integration/*.test.ts"
 
 [tasks.typecheck]
 description = "Run TypeScript type checking"
@@ -22,8 +30,12 @@ depends = ["install"]
 run = "pnpm run typecheck"
 
 [tasks.check]
-description = "Run all checks"
+description = "Run unit tests, integration tests and type checking"
 depends = ["test", "typecheck"]
+
+[tasks."check:all"]
+description = "Run checks and browser tests"
+depends = ["check", "test:e2e"]
 
 [tasks."test:e2e:install"]
 description = "Install Chromium for browser tests"

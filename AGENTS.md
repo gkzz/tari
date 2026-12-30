@@ -4,8 +4,10 @@
 
 - Use Node.js 24 or later. Manage tool versions and tasks in `mise.toml`.
 - Run `mise install` to set up the tools and `mise run dev` to start the server.
-- Run `mise run test` for unit tests, `mise run typecheck` for type checking,
-  or `mise run check` for both.
+- Run `mise run test:unit` for unit tests and `mise run test:integration` for
+  HTTP and SQLite integration tests. `mise run test` runs both.
+- Run `mise run typecheck` for type checking, `mise run check` for tests and
+  type checking, or `mise run check:all` to include browser tests.
 - Run `mise run test:e2e:install` to install Chromium and `mise run test:e2e`
   to run the separate Playwright suite.
 - Bind the server only to a loopback address.

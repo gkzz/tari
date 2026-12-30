@@ -5,7 +5,7 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node src/server.ts",
-    "test": "node --test test/*.ts",
+    "test": "node --test test/unit/*.test.ts test/integration/*.test.ts",
     "typecheck": "tsc --noEmit && tsc -p test/e2e --noEmit"
   },
   "devDependencies": {
