@@ -73,6 +73,30 @@ Run `mise run install` to install them separately.
 JavaScript. The browser loads `public/sync.js` directly, so it stays in
 JavaScript to avoid a build step.
 
+### Browser tests
+
+Run the Chromium tests separately from the unit tests and type checks.
+Only `test/e2e/tsconfig.json` adds DOM types for Playwright.
+
+```bash
+mise run test:e2e:install  # Install Chromium after setup or a Playwright upgrade
+mise run test:e2e
+```
+
+If Chromium reports missing shared libraries on Linux or WSL, install
+the system dependencies and rerun the tests. The installer may prompt
+for your sudo password.
+
+```bash
+mise exec -- pnpm exec playwright install-deps chromium
+mise run test:e2e
+```
+
+Each test starts a loopback server with a temporary SQLite database.
+The suite covers shopping, weekly resets, touch input, forms without
+JavaScript, and updates across tabs. On failure, check `test-results/`
+for screenshots and traces. CI uploads them as a workflow artifact.
+
 ## Data storage
 
 tari creates `data/tari.sqlite` on first launch. All browsers on the same

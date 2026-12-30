@@ -6,9 +6,10 @@
   "scripts": {
     "start": "node src/server.ts",
     "test": "node --test test/*.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc -p test/e2e --noEmit"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "^24.0.0",
     "typescript": "7.1.2"
   }

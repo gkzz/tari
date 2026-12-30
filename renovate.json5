@@ -6,6 +6,12 @@
   ],
   "packageRules": [
     {
+      "description": "Review Playwright Test updates independently",
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@playwright/test"],
+      "groupName": null
+    },
+    {
       "description": "Keep Node.js types on the supported runtime major",
       "matchManagers": ["npm"],
       "matchPackageNames": ["@types/node"],

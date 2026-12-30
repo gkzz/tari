@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { change, parseList } from "./food.ts";
 import { render } from "./view.ts";
 
-const port = Number(process.env.PORT || 8787);
+let port = Number(process.env.PORT || 8787);
 const folder = new URL("../data/", import.meta.url);
 mkdirSync(folder, {recursive:true, mode:0o700});
 const db = new DatabaseSync(fileURLToPath(new URL("tari.sqlite", folder)));
@@ -86,4 +86,10 @@ server.on("error",e=>{
   console.error("code" in e && e.code==="EADDRINUSE" ? "Port in use. Try PORT=8888 mise run dev." : e.message);
   process.exitCode=1;
 });
-server.listen(port,"127.0.0.1",()=>console.log("tari  http://localhost:"+port+"  (Press Ctrl+C to stop)"));
+server.listen(port, "127.0.0.1", () => {
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("Missing TCP address");
+  port = address.port;
+  process.send?.(port);
+  console.log("tari  http://localhost:"+port+"  (Press Ctrl+C to stop)");
+});
