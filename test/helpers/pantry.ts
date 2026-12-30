@@ -29,8 +29,11 @@ export async function setupPantry(t: TestContext) {
       }
       if (pork !== undefined) body.set("pork", pork);
     }
-    return fetch(server.url + "/save", {
-      method: "POST", headers: { Origin: server.url }, body, redirect: "manual",
+    return fetch(`${server.url}/save`, {
+      method: "POST",
+      headers: { Origin: server.url },
+      body,
+      redirect: "manual",
     });
   }
 

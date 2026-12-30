@@ -1,6 +1,6 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
-import { change, foods, maxQuantity, parseList, type List } from "../../src/food.ts";
+import { test } from "vitest";
+import { change, foods, type List, maxQuantity, parseList } from "../../src/food.ts";
 
 function quantityForm(action: "stock" | "target", value: string) {
   const form = new URLSearchParams({ action });

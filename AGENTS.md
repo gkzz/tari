@@ -6,8 +6,9 @@
 - Run `mise install` to set up the tools and `mise run dev` to start the server.
 - Use Vitest. Run `mise run test:unit` for unit tests and `mise run test:integration` for
   HTTP and SQLite integration tests. `mise run test` runs both.
-- Run `mise run typecheck` for type checking, `mise run check` for tests and
-  type checking, or `mise run check:all` to include browser tests.
+- Run `mise run lint` to check code with Biome. Use `mise run format` for formatting and safe fixes.
+- Run `mise run typecheck` for type checking. `mise run check` runs Biome, unit tests,
+  integration tests, and type checks. `mise run check:all` also runs browser tests.
 - Run `mise run test:e2e:install` to install Chromium and `mise run test:e2e`
   to run the separate Playwright suite.
 - Bind the server only to a loopback address.

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.5.14/schema.json",
+
+  // Check application code, tests, and test runner configuration.
+  "files": {
+    "includes": ["src/**/*.ts", "test/**/*.ts", "public/**/*.js", "*.config.ts"]
+  },
+
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  }
+}
