@@ -1,0 +1,28 @@
+body{max-width:700px;margin:20px auto 80px;padding:0 12px;color:#1c4236;background:#f6f8f4;font:16px/1.6 system-ui,sans-serif}
+header,nav,label,button{display:flex;justify-content:space-between;align-items:center}
+header{background:#deefdc;padding:20px;border-radius:20px;font-size:14px}
+img{width:36%}
+h1{font-size:clamp(18px,5vw,30px);margin:4px 0}
+h2,b{font-size:19px}
+nav{margin:16px 0}
+a{color:inherit;text-decoration:none;padding:10px 0;text-align:center;flex:1;font-size:15px}
+[aria-current=true]{font-weight:bold;border-bottom:3px solid #15634b}
+label,button{box-sizing:border-box;padding:14px 12px;background:white;border:0;border-bottom:1px solid #e1e9e3;width:100%;font:inherit;color:inherit}
+button,summary{cursor:pointer}
+strong{font-size:14px}
+small{display:block;color:#52725f}
+input{width:78px;padding:6px;font:inherit;border:1px solid #a7bfb4;border-radius:8px;text-align:center}
+input[type=checkbox]{height:23px;width:23px;accent-color:#165e45}
+.save{position:sticky;bottom:10px;background:#155840;color:white;justify-content:center;border-radius:12px;font-weight:bold;margin-top:20px}
+[aria-pressed=true]{text-decoration:line-through;color:#648375}
+details{margin-top:32px}
+[role=alert]{color:#943213}
+form[id]{scroll-margin-top:35vh}
+section{overflow:hidden;border-radius:16px;margin:20px 0;background:white;border:1px solid #dce7df}
+h2{padding:12px;margin:0;background:#e2eee4;font-size:17px}
+button[id]{scroll-margin-top:35vh}
+button:hover{background:#e7f3ea}
+button.save:hover{background:#19684e}
+header b{font-size:25px}
+p{font-size:15px}
+@media(max-width:380px){label,button{padding:12px 8px;font-size:14px}header{padding:14px}}

@@ -1,1 +1,104 @@
 # tari
+
+A grocery shopping planner based on what you already have.
+
+Enter your current stock and let tari calculate what to buy for the week.
+The app runs locally and has a Japanese interface.
+
+## Features
+
+- Set weekly targets and round purchases up to whole packs.
+- Restock frozen items when one-third or less of the target remains.
+- Select pantry staples and check off purchases as you shop.
+- Start a new week without losing your targets.
+
+## Requirements
+
+Use Linux or WSL with Git and [mise](https://mise.jdx.dev/getting-started.html).
+tari requires Node.js 24 or later. mise installs Node.js and pnpm.
+
+Install mise and add it to your current Bash session with the following commands.
+
+```bash
+curl -fsSL https://mise.run | sh
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+## Getting started
+
+```bash
+git clone https://github.com/gkzz/tari.git
+cd tari
+cat mise.toml
+```
+
+Review the tools and tasks in `mise.toml`. If you trust them, install the tools and start the server.
+
+```bash
+mise trust
+mise install
+mise run dev
+```
+
+Open [localhost:8787](http://localhost:8787). The server listens only on
+`127.0.0.1`. If the port is busy, run `PORT=8888 mise run dev` and open
+[localhost:8888](http://localhost:8888). Press Ctrl+C to stop the server.
+
+## Usage
+
+1. Enter the amounts you have and save to open the shopping list.
+   For example, if you have 150 g of pork loin and your target is 400 g,
+   tari adds 250 g to the list.
+2. Select an item to mark it as purchased. This saves the check mark
+   without changing your stock.
+3. Adjust your weekly targets as needed. Set a target to zero to skip an item.
+4. Start a new week to clear stock and check marks.
+
+The shopping list refreshes when another tab saves a change. If tari rejects
+a save because your form is out of date, reload the page and reapply your edits.
+
+## Development
+
+```bash
+mise run test       # Run unit tests
+mise run typecheck  # Check TypeScript types
+mise run check      # Run both checks, as in CI
+```
+
+Node.js runs the TypeScript server and tests directly without a build or
+`node_modules`. Type checking installs development dependencies as needed.
+Run `mise run install` to install them separately.
+
+`tsconfig.json` enables strict checks for `src/` and `test/` without emitting
+JavaScript. The browser loads `public/sync.js` directly, so it stays in
+JavaScript to avoid a build step.
+
+### Browser tests
+
+Run the Chromium tests separately from the unit tests and type checks.
+Only `test/e2e/tsconfig.json` adds DOM types for Playwright.
+
+```bash
+mise run test:e2e:install  # Install Chromium after setup or a Playwright upgrade
+mise run test:e2e
+```
+
+If Chromium reports missing shared libraries on Linux or WSL, install
+the system dependencies and rerun the tests. The installer may prompt
+for your sudo password.
+
+```bash
+mise exec -- pnpm exec playwright install-deps chromium
+mise run test:e2e
+```
+
+Each test starts a loopback server with a temporary SQLite database.
+The suite covers shopping, weekly resets, touch input, forms without
+JavaScript, and updates across tabs. On failure, check `test-results/`
+for screenshots and traces. CI uploads them as a workflow artifact.
+
+## Data storage
+
+tari creates `data/tari.sqlite` on first launch. All browsers on the same
+machine share this database. To back it up, stop the server and copy the
+entire `data/` directory.

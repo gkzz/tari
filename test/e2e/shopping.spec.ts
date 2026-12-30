@@ -1,0 +1,90 @@
+import { test, expect } from "./fixtures.ts";
+
+test("saves stock and purchase checks across reloads", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[name="pork"]').fill("150");
+  await page.getByRole("button", { name: "保存して買い物リストを見る" }).click();
+
+  await expect(page).toHaveURL(/\/list$/);
+  const pork = page.locator("#row-pork");
+  await expect(pork).toContainText("250g");
+  await pork.click();
+  await expect(page.locator("#row-pork")).toHaveAttribute("aria-pressed", "true");
+
+  await page.reload();
+  await expect(page.locator("#row-pork")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("counts selected pantry items on every screen", async ({ page }) => {
+  await page.goto("/");
+  const initial = Number(await page.locator("header div > b").last().innerText());
+  await page.locator('input[name="extra0"]').check();
+  await page.getByRole("button", { name: "保存して買い物リストを見る" }).click();
+
+  for (const path of ["/", "/list", "/target"]) {
+    await page.goto(path);
+    await expect(page.locator("header")).toContainText(`未購入 ${initial + 1} 品`);
+  }
+});
+
+test("accepts browser-valid decimal and exponent stock values in one save", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[name="pork"]').fill(".5");
+  await page.locator('input[name="cabbage"]').fill("1.000");
+  await page.locator('input[name="chicken"]').fill("1e2");
+  await page.getByRole("button", { name: "保存して買い物リストを見る" }).click();
+
+  await expect(page).toHaveURL(/\/list$/);
+  await page.getByRole("link", { name: "残量入力" }).click();
+  await expect(page.locator('input[name="pork"]')).toHaveValue("0.5");
+  await expect(page.locator('input[name="cabbage"]')).toHaveValue("1");
+  await expect(page.locator('input[name="chicken"]')).toHaveValue("100");
+});
+
+test("saves weekly targets and preserves them when starting a new week", async ({ page }) => {
+  await page.goto("/");
+  await page.locator('input[name="pork"]').fill("150");
+  await page.getByRole("button", { name: "保存して買い物リストを見る" }).click();
+  await page.getByRole("link", { name: "基準量" }).click();
+  await page.locator('input[name="pork"]').fill("500");
+  await page.getByRole("button", { name: "基準量を保存" }).click();
+
+  await expect(page.getByRole("alert")).toHaveText("基準量を保存しました。");
+  await page.locator("summary").click();
+  await page.locator("details").getByRole("button").click();
+
+  await expect(page).toHaveURL(/\/\?msg=reset$/);
+  await expect(page.locator('input[name="pork"]')).toHaveValue("0");
+  await page.getByRole("link", { name: "基準量" }).click();
+  await expect(page.locator('input[name="pork"]')).toHaveValue("500");
+});
+
+test.describe("mobile", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
+
+  test("supports touch navigation and saving stock", async ({ page }) => {
+    await page.goto("/");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    await page.locator('input[name="pork"]').fill("150");
+    await page.getByRole("button", { name: "保存して買い物リストを見る" }).tap();
+
+    await expect(page.locator("#row-pork")).toContainText("250g");
+    await page.locator("#row-pork").tap();
+    await expect(page.locator("#row-pork")).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("saves stock and navigates with native form submissions", async ({ page }) => {
+    await page.goto("/");
+    await page.locator('input[name="pork"]').fill("150");
+    await page.getByRole("button", { name: "保存して買い物リストを見る" }).click();
+
+    await expect(page).toHaveURL(/\/list$/);
+    await expect(page.locator("#row-pork")).toContainText("250g");
+    await page.locator("#row-pork").click();
+    await expect(page.locator("#row-pork")).toHaveAttribute("aria-pressed", "true");
+  });
+});
