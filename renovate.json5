@@ -25,15 +25,5 @@
       "groupName": "pnpm",
       "groupSlug": "pnpm"
     }
-  ],
-  "customManagers": [
-    {
-      "customType": "regex",
-      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
-      "matchStrings": ["jdx/mise-action@[^\\s]+[ \\t]*(?:#[^\\r\\n]*)?\\s+with:\\s+version: \"(?<currentValue>[0-9.]+)\""],
-      "datasourceTemplate": "github-releases",
-      "depNameTemplate": "jdx/mise",
-      "extractVersionTemplate": "^v(?<version>.*)$"
-    }
   ]
 }
