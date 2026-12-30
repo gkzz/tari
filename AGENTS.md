@@ -8,7 +8,9 @@
   HTTP and SQLite integration tests. `mise run test` runs both.
 - Run `mise run lint` to check code with Biome. Use `mise run format` for formatting and safe fixes.
 - Run `mise run typecheck` for type checking. `mise run check` runs Biome, unit tests,
-  integration tests, and type checks. `mise run check:all` also runs browser tests.
+  integration tests, and type checks. `mise run check:static` runs only Biome and type checks.
+- Start Docker for `mise run test:visual` and `mise run check:all`. Review screenshot changes
+  after running `mise run test:visual:update` for intentional UI changes.
 - Run `mise run test:e2e:install` to install Chromium and `mise run test:e2e`
   to run the separate Playwright suite.
 - Bind the server only to a loopback address.

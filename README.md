@@ -66,8 +66,9 @@ mise run test:unit         # Run unit tests
 mise run test:integration  # Run HTTP and SQLite integration tests
 mise run test              # Run both test suites
 mise run typecheck         # Check application and test types
+mise run check:static      # Run Biome and type checks
 mise run check             # Run Biome, tests, and type checks
-mise run check:all         # Include browser tests
+mise run check:all         # Include E2E and visual tests (requires Docker)
 ```
 
 Node.js runs the TypeScript server directly without a build or `node_modules`.
@@ -101,6 +102,22 @@ Each test starts a loopback server with a temporary SQLite database.
 The suite covers shopping, weekly resets, touch input, forms without
 JavaScript, and updates across tabs. On failure, check `test-results/`
 for screenshots and traces. CI uploads them as a workflow artifact.
+
+### Visual regression tests
+
+Start Docker before running visual tests. The first run downloads the
+Playwright image that matches the installed package. Chromium compares
+the stock page at widths of 375 and 1280 pixels against the screenshots
+in `test/e2e/snapshots/`. Viewport screenshots capture the sticky save
+button. Full-page screenshots move it below the inputs so every row is visible.
+
+```bash
+mise run test:visual         # Compare screenshots
+mise run test:visual:update  # Refresh baselines after intentional UI changes
+```
+
+Review the updated images before committing them. CI runs static checks,
+unit tests, integration tests, visual tests, and E2E tests as separate jobs.
 
 ## Data storage
 

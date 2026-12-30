@@ -29,10 +29,15 @@ jobs:
           install: true
           cache: true
 
-      - name: Run checks
-        run: mise run check
+      - name: Run Biome and TypeScript checks
+        run: mise run check:static
 
-  e2e:
+  test:
+    name: ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [unit, integration, visual, e2e]
     timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
@@ -49,15 +54,17 @@ jobs:
           cache: true
 
       - name: Install Playwright browser dependencies
+        if: matrix.suite == 'e2e'
         run: mise run test:e2e:install
 
-      - name: Run browser tests
-        run: mise run test:e2e
+      - name: Run ${{ matrix.suite }} tests
+        run: mise run test:${{ matrix.suite }}
 
       - name: Upload browser test results
-        if: failure()
+        if: failure() && (matrix.suite == 'visual' || matrix.suite == 'e2e')
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: playwright-test-results
+          name: playwright-${{ matrix.suite }}-${{ github.run_attempt }}
           path: test-results/
           if-no-files-found: ignore
+          retention-days: 1

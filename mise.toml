@@ -40,13 +40,17 @@ run = "biome check ."
 description = "Format code and apply safe Biome fixes"
 run = "biome check --write ."
 
+[tasks."check:static"]
+description = "Run Biome and TypeScript checks"
+depends = ["lint", "typecheck"]
+
 [tasks.check]
 description = "Run Biome, unit tests, integration tests, and type checks"
-depends = ["lint", "test", "typecheck"]
+depends = ["check:static", "test"]
 
 [tasks."check:all"]
 description = "Run checks and browser tests"
-depends = ["check", "test:e2e"]
+depends = ["check", "test:e2e", "test:visual"]
 
 [tasks."test:e2e:install"]
 description = "Install Chromium for browser tests"
@@ -62,4 +66,14 @@ fi
 [tasks."test:e2e"]
 description = "Run Chromium end-to-end tests"
 depends = ["install"]
-run = "pnpm exec playwright test"
+run = "pnpm exec playwright test --project=e2e"
+
+[tasks."test:visual"]
+description = "Compare Chromium screenshots in Docker"
+depends = ["install"]
+run = "bash test/visual.sh"
+
+[tasks."test:visual:update"]
+description = "Update Chromium screenshot baselines in Docker"
+depends = ["install"]
+run = "bash test/visual.sh --update-snapshots=changed"
