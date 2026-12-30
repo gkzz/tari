@@ -1,4 +1,4 @@
-import { test, expect } from "./fixtures.ts";
+import { expect, test } from "./fixtures.ts";
 
 test("saves stock and purchase checks across reloads", async ({ page }) => {
   await page.goto("/");
@@ -64,7 +64,9 @@ test.describe("mobile", () => {
 
   test("supports touch navigation and saving stock", async ({ page }) => {
     await page.goto("/");
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      375,
+    );
     await page.locator('input[name="pork"]').fill("150");
     await page.getByRole("button", { name: "保存して買い物リストを見る" }).tap();
 

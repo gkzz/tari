@@ -1,10 +1,10 @@
-import { test } from "vitest";
 import assert from "node:assert/strict";
+import { test } from "vitest";
 import { foods } from "../../src/food.ts";
 import { groups } from "../../src/view.ts";
 
 test("food IDs are unique", () => {
-  assert.equal(new Set(foods.map(food => food.id)).size, foods.length);
+  assert.equal(new Set(foods.map((food) => food.id)).size, foods.length);
 });
 
 test("catalog entries have labels, known groups and positive quantities", () => {

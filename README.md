@@ -15,7 +15,7 @@ The app runs locally and has a Japanese interface.
 ## Requirements
 
 Use Linux or WSL with Git and [mise](https://mise.jdx.dev/getting-started.html).
-tari requires Node.js 24 or later. mise installs Node.js and pnpm.
+tari requires Node.js 24 or later. mise installs Node.js, pnpm, and Biome.
 
 Install mise and add it to your current Bash session with the following commands.
 
@@ -60,11 +60,13 @@ a save because your form is out of date, reload the page and reapply your edits.
 ## Development
 
 ```bash
+mise run lint              # Check formatting, imports, and lint rules
+mise run format            # Format files and apply safe Biome fixes
 mise run test:unit         # Run unit tests
 mise run test:integration  # Run HTTP and SQLite integration tests
 mise run test              # Run both test suites
 mise run typecheck         # Check application and test types
-mise run check             # Run tests and type checks
+mise run check             # Run Biome, tests, and type checks
 mise run check:all         # Include browser tests
 ```
 

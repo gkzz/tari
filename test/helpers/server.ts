@@ -19,7 +19,9 @@ async function launch(dir: string) {
   try {
     const [port] = await Promise.race([
       once(child, "message", { signal: timeout }),
-      exited.then(() => { throw new Error("Server exited before listening"); }),
+      exited.then(() => {
+        throw new Error("Server exited before listening");
+      }),
     ]);
     if (typeof port !== "number") throw new Error("Invalid server port");
     return { url: `http://127.0.0.1:${port}`, stop };
@@ -43,7 +45,9 @@ export async function startServer() {
     }
     let server = await launch(dir);
     return {
-      get url() { return server.url; },
+      get url() {
+        return server.url;
+      },
       dbPath: join(dir, "data", "tari.sqlite"),
       async restart() {
         await server.stop();

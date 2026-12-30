@@ -4,7 +4,7 @@ const initialText = statusLine.textContent;
 async function sync() {
   if (document.hidden) return;
   try {
-    const r = await fetch("/revision", {redirect:"error", cache:"no-store"});
+    const r = await fetch("/revision", { redirect: "error", cache: "no-store" });
     const rev = await r.text();
     if (!r.ok || !/^\d+$/.test(rev)) throw Error();
     if (rev !== document.body.dataset.rev) location.reload();
