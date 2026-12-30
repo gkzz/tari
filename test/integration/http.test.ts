@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { get } from "node:http";
-import { test } from "node:test";
+import { test } from "vitest";
 import { startServer } from "../helpers/server.ts";
 
 test("serves the three HTML pages and the current revision", async t => {
   const server = await startServer();
-  t.after(() => server.close());
+  t.onTestFinished(() => server.close());
   for (const path of ["/", "/list", "/target"]) {
     const response = await fetch(server.url + path);
     assert.equal(response.status, 200, path);
@@ -18,14 +18,14 @@ test("serves the three HTML pages and the current revision", async t => {
 
 test("distinguishes unknown routes from unsupported methods", async t => {
   const server = await startServer();
-  t.after(() => server.close());
+  t.onTestFinished(() => server.close());
   assert.equal((await fetch(server.url + "/missing")).status, 404);
   assert.equal((await fetch(server.url, { method: "POST" })).status, 405);
 });
 
 test("rejects an unexpected Host header", async t => {
   const server = await startServer();
-  t.after(() => server.close());
+  t.onTestFinished(() => server.close());
   // Use node:http to override Host without changing the loopback destination.
   const status = await new Promise<number | undefined>((resolve, reject) => {
     get(server.url, { headers: { Host: "invalid.example" } }, response => {
@@ -38,7 +38,7 @@ test("rejects an unexpected Host header", async t => {
 
 test("rejects cross-origin, unsupported and oversized submissions", async t => {
   const server = await startServer();
-  t.after(() => server.close());
+  t.onTestFinished(() => server.close());
   const save = (body: string | URLSearchParams, origin = server.url) =>
     fetch(server.url + "/save", { method: "POST", headers: { Origin: origin }, body, redirect: "manual" });
 

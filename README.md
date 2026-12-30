@@ -68,9 +68,9 @@ mise run check             # Run tests and type checks
 mise run check:all         # Include browser tests
 ```
 
-Node.js runs the TypeScript server and tests directly without a build or
-`node_modules`. Type checking installs development dependencies as needed.
-Run `mise run install` to install them separately.
+Node.js runs the TypeScript server directly without a build or `node_modules`.
+Vitest runs the unit and integration suites. The mise tasks install development
+dependencies as needed. Run `mise run install` to install them separately.
 
 `tsconfig.json` enables strict checks for `src/` and `test/` without emitting
 JavaScript. The browser loads `public/sync.js` directly, so it stays in

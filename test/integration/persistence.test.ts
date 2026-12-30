@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { test } from "node:test";
+import { test } from "vitest";
 import { setupPantry } from "../helpers/pantry.ts";
 
 test("creates an empty pantry on first startup", async t => {

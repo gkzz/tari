@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import type { TestContext } from "node:test";
+import type { TestContext } from "vitest";
 import { foods } from "../../src/food.ts";
 import { startServer } from "./server.ts";
 
 export async function setupPantry(t: TestContext) {
   const server = await startServer();
-  t.after(() => server.close());
+  t.onTestFinished(() => server.close());
 
   function snapshot() {
     const db = new DatabaseSync(server.dbPath, { readOnly: true });

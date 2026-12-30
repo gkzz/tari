@@ -18,11 +18,13 @@ depends = ["test:unit", "test:integration"]
 
 [tasks."test:unit"]
 description = "Run unit tests"
-run = "node --test test/unit/*.test.ts"
+depends = ["install"]
+run = "pnpm exec vitest run test/unit"
 
 [tasks."test:integration"]
 description = "Run HTTP and SQLite integration tests"
-run = "node --test test/integration/*.test.ts"
+depends = ["install"]
+run = "pnpm exec vitest run test/integration"
 
 [tasks.typecheck]
 description = "Run TypeScript type checking"

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test } from "vitest";
 import { setupPantry } from "../helpers/pantry.ts";
 
 test("rejects a stale revision without overwriting a newer save", async t => {

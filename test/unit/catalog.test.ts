@@ -1,4 +1,4 @@
-import { test } from "node:test";
+import { test } from "vitest";
 import assert from "node:assert/strict";
 import { foods } from "../../src/food.ts";
 import { groups } from "../../src/view.ts";
