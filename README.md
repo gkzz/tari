@@ -79,6 +79,37 @@ dependencies as needed. Run `mise run install` to install them separately.
 JavaScript. The browser loads `public/sync.js` directly, so it stays in
 JavaScript to avoid a build step.
 
+### Reuse the request handler
+
+The package exports TypeScript source. Use a TypeScript-aware bundler
+that processes dependencies and supports JSON imports.
+
+```ts
+import { handle, type PantryStore } from "tari";
+
+export function respond(request: Request, store: PantryStore) {
+  return handle(request, store);
+}
+```
+
+`src/app.ts` handles HTTP requests, form validation, and HTML responses.
+It uses the shopping rules in `src/food.ts` and the templates in `src/view.ts`.
+The host validates the request host and controls access before calling
+`handle`. Pass the original URL and Origin header through for form submissions.
+Serve `public/` separately or pass an async function as the third argument
+to return a `Response` for `/style.css`, `/basket.svg`, and `/sync.js`.
+
+Other storage backends must follow the `PantryStore` contract in `src/store.ts`.
+
+- `load()` returns a consistent snapshot of `{ list, revision }`. Use the
+  exported `parseList` to check and decode a list stored as JSON.
+- `save(list, expectedRevision)` must check the revision, replace the list,
+  and increment the revision in one atomic operation. Return `true` on
+  success or `false` on a conflict. Throw on storage errors.
+
+The local server in `src/server.ts` supplies the SQLite adapter from
+`src/sqlite.ts`. Importing the handler does not start a server or open a database.
+
 ### Browser tests
 
 Run the Chromium tests separately from unit and integration tests.
