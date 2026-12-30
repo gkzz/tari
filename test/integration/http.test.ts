@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { get } from "node:http";
 import { test } from "vitest";
+import { setupPantry } from "../helpers/pantry.ts";
 import { startServer } from "../helpers/server.ts";
 
 test("serves the three HTML pages and the current revision", async t => {
@@ -36,15 +37,52 @@ test("rejects an unexpected Host header", async t => {
   assert.equal(status, 403);
 });
 
-test("rejects cross-origin, unsupported and oversized submissions", async t => {
-  const server = await startServer();
-  t.onTestFinished(() => server.close());
-  const save = (body: string | URLSearchParams, origin = server.url) =>
-    fetch(server.url + "/save", { method: "POST", headers: { Origin: origin }, body, redirect: "manual" });
+for (const { header, value, status } of [
+  { header: "Origin", value: "http://invalid.example", status: 403 },
+  { header: "Content-Type", value: "text/plain", status: 415 },
+]) {
+  test(`rejects an invalid ${header} without changing the pantry`, async t => {
+    const { server, save, snapshot } = await setupPantry(t);
+    assert.equal((await save(0, "stock", "150")).status, 303);
+    const before = snapshot();
+    assert.deepEqual(before, { revision: 1, data: { pork: { stock: 150 } } });
 
-  const form = new URLSearchParams({ rev: "0", action: "reset" });
-  assert.equal((await save(form, "http://invalid.example")).status, 403);
-  assert.equal((await save(form.toString())).status, 415);
-  assert.equal((await save(new URLSearchParams({ x: "a".repeat(8191) }))).status, 413);
-  assert.equal(await (await fetch(server.url + "/revision")).text(), "0");
-});
+    const response = await fetch(server.url + "/save", {
+      method: "POST",
+      headers: { Origin: server.url, [header]: value },
+      body: new URLSearchParams({ action: "reset", rev: String(before.revision) }),
+      redirect: "manual",
+    });
+    assert.equal(response.status, status);
+    assert.deepEqual(snapshot(), before);
+  });
+}
+
+for (const { size, status } of [
+  { size: 8191, status: 303 },
+  { size: 8192, status: 303 },
+  { size: 8193, status: 413 },
+]) {
+  test(`returns ${status} for a reset form of ${size} ASCII characters`, async t => {
+    const { server, save, snapshot } = await setupPantry(t);
+    assert.equal((await save(0, "stock", "150")).status, 303);
+    const before = snapshot();
+    assert.deepEqual(before, { revision: 1, data: { pork: { stock: 150 } } });
+
+    const body = new URLSearchParams({ action: "reset", rev: String(before.revision), padding: "" });
+    body.set("padding", "a".repeat(size - body.toString().length));
+    assert.equal(body.toString().length, size);
+    assert.equal(Buffer.byteLength(body.toString()), size);
+
+    const response = await fetch(server.url + "/save", {
+      method: "POST", headers: { Origin: server.url }, body, redirect: "manual",
+    });
+    assert.equal(response.status, status);
+    if (status === 303) {
+      assert.equal(response.headers.get("location"), "/?msg=reset");
+      assert.deepEqual(snapshot(), { revision: 2, data: {} });
+    } else {
+      assert.deepEqual(snapshot(), before);
+    }
+  });
+}
