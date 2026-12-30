@@ -40,7 +40,7 @@ test("accepts stock up to 99999 and rejects larger decimal values", () => {
   }
   for (const value of ["99998.99", "99999"]) {
     form.set("pork", value);
-    assert.equal(change({}, form)?.pork.stock, Number(value));
+    assert.equal(change({}, form)?.pork?.stock, Number(value));
   }
   for (const value of ["99999.01", "99999.99"]) {
     form.set("pork", value);
