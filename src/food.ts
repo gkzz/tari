@@ -4,6 +4,24 @@ export type Item = { stock?: number; target?: number; done?: boolean };
 export type List = Record<string, Item>;
 export const maxQuantity = 99999;
 
+function isItem(value: unknown): value is Item {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    && (!("stock" in value) || Number.isFinite(value.stock))
+    && (!("target" in value) || Number.isFinite(value.target))
+    && (!("done" in value) || typeof value.done === "boolean");
+}
+
+function isList(value: unknown): value is List {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    && Object.values(value).every(isItem);
+}
+
+export function parseList(data: string): List {
+  const value: unknown = JSON.parse(data);
+  if (!isList(value)) throw new TypeError("保存された食材データの形式が不正です。");
+  return value;
+}
+
 export const foods = rows.map(row => {
   const [id, group, name, unit, base, pack] = row as [string,string,string,string,number,number];
   return { id, group, name, unit, base, pack };

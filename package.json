@@ -1,7 +1,15 @@
 {
-  "name":"tari-local",
-  "type":"module",
-  "private":true,
-  "engines":{"node":">=24"},
-  "scripts":{"start":"node src/server.mjs","test":"node --test test/*.mjs"}
+  "name": "tari-local",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "start": "node src/server.ts",
+    "test": "node --test test/*.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3"
+  }
 }

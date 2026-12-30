@@ -1,7 +1,28 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { foods, buy, change } from "../src/food.ts";
-const find = id => foods.find(f => f.id === id);
+import { foods, buy, change, parseList } from "../src/food.ts";
+
+test("保存データの空リストと省略可能な項目を読み込める", () => {
+  assert.deepEqual(parseList("{}"), {});
+  const list = { pork: { stock: 0.5, done: false }, egg: { target: 0 } };
+  assert.deepEqual(parseList(JSON.stringify(list)), list);
+});
+
+test("保存データの構造や項目の型が不正なら拒否する", () => {
+  for (const data of [
+    "null", "[]", "1", '{"egg":null}', '{"egg":[]}', '{"egg":1}',
+    '{"egg":{"stock":"3"}}', '{"egg":{"target":null}}', '{"egg":{"done":1}}',
+    '{"egg":{"stock":1e400}}'
+  ]) {
+    assert.throws(() => parseList(data), TypeError, data);
+  }
+});
+
+function find(id: string) {
+  const food = foods.find(f => f.id === id);
+  assert.ok(food, id);
+  return food;
+}
 test("食材IDが重複しない", () => {
   assert.equal(new Set(foods.map(f => f.id)).size, foods.length);
 });
@@ -9,7 +30,7 @@ test("不足量と販売単位", () => {
   for (const [id, stock, expected] of [
     ["pork",150,250], ["chicken",700,0], ["egg",4,10], ["cabbage",.5,1],
     ["natto",2,6], ["shiitake",100,300], ["shiitake",101,0], ["extra0",1,1]
-  ]) assert.equal(buy(find(id),{ stock }),expected,id);
+  ] as const) assert.equal(buy(find(id),{ stock }),expected,id);
   assert.equal(buy(find("egg"), {target:0}),0);
 });
 test("残量は99999まで受け付け、小数でも上限を超えたら拒否する", () => {

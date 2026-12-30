@@ -1,0 +1,26 @@
+[tools]
+node = "24.24.0"
+pnpm = "12.29.0"
+
+[tasks.dev]
+description = "Start the local development server"
+run = "node src/server.ts"
+
+[tasks.install]
+description = "Install development dependencies"
+sources = ["package.json", "pnpm-lock.yaml", "mise.toml"]
+outputs = ["node_modules/.tari-installed"]
+run = "pnpm install --frozen-lockfile --ignore-scripts && touch node_modules/.tari-installed"
+
+[tasks.test]
+description = "Run unit tests"
+run = "node --test test/*.ts"
+
+[tasks.typecheck]
+description = "Run TypeScript type checking"
+depends = ["install"]
+run = "pnpm run typecheck"
+
+[tasks.check]
+description = "Run all checks"
+depends = ["test", "typecheck"]
