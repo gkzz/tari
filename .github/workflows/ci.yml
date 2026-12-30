@@ -68,3 +68,31 @@ jobs:
           path: test-results/
           if-no-files-found: ignore
           retention-days: 1
+
+  vee-diff:
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login == 'renovate[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - name: Check out comparison history
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v7.1.0
+        with:
+          go-version: '1.26.0'
+          cache: false
+
+      - name: Compare dependency declarations
+        uses: gkzz/vee/.github/actions/vee-diff@9adec372685fc9c19c308af03c0d2f8fae9549bf
+        with:
+          config-path: .veerc.json
+          job-summary: 'true'
