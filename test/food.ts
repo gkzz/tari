@@ -2,13 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { foods, buy, change, parseList } from "../src/food.ts";
 
-test("保存データの空リストと省略可能な項目を読み込める", () => {
+test("parses empty lists and optional item fields", () => {
   assert.deepEqual(parseList("{}"), {});
   const list = { pork: { stock: 0.5, done: false }, egg: { target: 0 } };
   assert.deepEqual(parseList(JSON.stringify(list)), list);
 });
 
-test("保存データの構造や項目の型が不正なら拒否する", () => {
+test("rejects invalid saved data structures and field types", () => {
   for (const data of [
     "null", "[]", "1", '{"egg":null}', '{"egg":[]}', '{"egg":1}',
     '{"egg":{"stock":"3"}}', '{"egg":{"target":null}}', '{"egg":{"done":1}}',
@@ -23,17 +23,17 @@ function find(id: string) {
   assert.ok(food, id);
   return food;
 }
-test("食材IDが重複しない", () => {
+test("food IDs are unique", () => {
   assert.equal(new Set(foods.map(f => f.id)).size, foods.length);
 });
-test("不足量と販売単位", () => {
+test("calculates shortages and rounds to package sizes", () => {
   for (const [id, stock, expected] of [
     ["pork",150,250], ["chicken",700,0], ["egg",4,10], ["cabbage",.5,1],
     ["natto",2,6], ["shiitake",100,300], ["shiitake",101,0], ["extra0",1,1]
   ] as const) assert.equal(buy(find(id),{ stock }),expected,id);
   assert.equal(buy(find("egg"), {target:0}),0);
 });
-test("残量は99999まで受け付け、小数でも上限を超えたら拒否する", () => {
+test("accepts stock up to 99999 and rejects larger decimal values", () => {
   const form = new URLSearchParams({ action: "stock" });
   for (const { id, group } of foods) {
     if (group !== "pantry") form.set(id, "0");
@@ -47,7 +47,7 @@ test("残量は99999まで受け付け、小数でも上限を超えたら拒否
     assert.equal(change({}, form), null);
   }
 });
-test("余分なキーを保存せず不正な残量は拒否", () => {
+test("drops extra keys and rejects invalid stock values", () => {
   assert.equal(change({},new URLSearchParams("action=stock&pork=-1")),null);
   assert.equal(change({},new URLSearchParams("action=check&id=unknown")),null);
   assert.deepEqual(change({egg:{stock:3,done:true,target:6}},new URLSearchParams("action=reset")), {egg:{target:6}});

@@ -1,4 +1,4 @@
-// 買い物中だけ他端末の変更を確認。JavaScript無効時は手動で再読み込み。
+// Check for changes on the shopping list only. Without JavaScript, refresh manually.
 const statusLine = document.querySelector("#status");
 const initialText = statusLine.textContent;
 async function sync() {

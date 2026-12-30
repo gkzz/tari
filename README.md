@@ -1,68 +1,80 @@
-# tari ローカル版
+# tari
 
-Linux（WSL を含む）で [mise](https://mise.jdx.dev/getting-started.html) を利用します。mise が Node.js と pnpm を管理します。Node.js 24 以上が必要です。アプリの起動とテストはリポジトリのタスクから実行できます。
+A grocery shopping planner based on what you already have.
 
-Linux または WSL の Bash では、次のコマンドで mise をインストールできます。
+Enter your current stock and let tari calculate what to buy for the week.
+The app runs locally and has a Japanese interface.
+
+## Features
+
+- Set weekly targets and round purchases up to whole packs.
+- Restock frozen items when one-third or less of the target remains.
+- Select pantry staples and check off purchases as you shop.
+- Start a new week without losing your targets.
+
+## Requirements
+
+Use Linux or WSL with Git and [mise](https://mise.jdx.dev/getting-started.html).
+tari requires Node.js 24 or later. mise installs Node.js and pnpm.
+
+Install mise and add it to your current Bash session with the following commands.
 
 ```bash
-curl https://mise.run | sh
+curl -fsSL https://mise.run | sh
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-リポジトリのルートで `mise.toml` のツールとタスクを確認します。内容を信頼できる場合に `mise trust` を実行し、`mise install` でツールを導入します。起動とテストには `node_modules` は不要です。
+## Getting started
 
 ```bash
+git clone https://github.com/gkzz/tari.git
+cd tari
 cat mise.toml
-mise trust
-mise install
 ```
 
-## 起動
-
-リポジトリのルートで次を実行します。
+Review the tools and tasks in `mise.toml`. If you trust them, install the tools and start the server.
 
 ```bash
+mise trust
+mise install
 mise run dev
 ```
 
-ブラウザで http://localhost:8787 を開いてください。接続できない場合は http://127.0.0.1:8787 も使えます。終了はターミナルで Ctrl+C です。再開は同じフォルダで再度 `mise run dev` を実行します。
+Open [localhost:8787](http://localhost:8787). The server listens only on
+`127.0.0.1`. If the port is busy, run `PORT=8888 mise run dev` and open
+[localhost:8888](http://localhost:8888). Press Ctrl+C to stop the server.
 
-- 既に8787が使われていれば、`PORT=8888 mise run dev` で起動し http://localhost:8888 を開きます。
-- このPCのブラウザ専用です。他の端末には公開されません。同じPCではブラウザを変えても同じ内容を参照できます。ログイン機能はありません。
-- 初回起動で data/tari.sqlite を自動作成します。保存先はリポジトリ内なので、書き込み可能な場所で使ってください。バックアップはサーバーを終了して data フォルダごとコピーします。
+## Usage
 
-## 使い方
+1. Enter the amounts you have and save to open the shopping list.
+   For example, if you have 150 g of pork loin and your target is 400 g,
+   tari adds 250 g to the list.
+2. Select an item to mark it as purchased. This saves the check mark
+   without changing your stock.
+3. Adjust your weekly targets as needed. Set a target to zero to skip an item.
+4. Start a new week to clear stock and check marks.
 
-1. 残量入力で家にある量を入力し、下の「保存して買い物リストを見る」を押します。豚ロースなら初期基準400g、残量150gで250gの購入です。
-2. 品名を押すたびに購入チェックが保存されます。購入量は在庫へ自動加算されません。
-3. 「基準量」では週の目標を変更して保存できます。0は購入対象外です。冷凍野菜は残り1/3以下で1袋補充、常備品は選んだものだけ表示します。
-4. 「次の週へ」を開いてリセットすると、基準量だけを残して残量とチェックを消します。
+The shopping list refreshes when another tab saves a change. If tari rejects
+a save because your form is out of date, reload the page and reapply your edits.
 
-入力中の残量・基準量は保存ボタンで確定します。保存前にページを移ると入力は破棄されます。買い物リストは同じPCのほかの画面で保存された変更を約5秒ごとに確認します。古い画面での保存は拒否するので、最新の内容を確認して入力し直してください。
-
-## 開発
-
-開発用依存関係は次のタスクでインストールできます。
-
-```bash
-mise run install
-```
-
-このタスクは `pnpm install --frozen-lockfile --ignore-scripts` を実行します。型チェックに必要な依存関係がまだインストールされていない場合は、`mise run typecheck` がインストールタスクを先に実行します。
-
-テスト、型チェック、両方の確認は次のタスクで実行します。
+## Development
 
 ```bash
-mise run test
-mise run typecheck
-mise run check
+mise run test       # Run unit tests
+mise run typecheck  # Check TypeScript types
+mise run check      # Run both checks, as in CI
 ```
 
-`tsconfig.json` は TypeScript の型チェック設定です。`src/` と `test/` を対象に、Node.js の型定義を使いながら strict モードで検査します。`noEmit` により JavaScript を生成しません。
+Node.js runs the TypeScript server and tests directly without a build or
+`node_modules`. Type checking installs development dependencies as needed.
+Run `mise run install` to install them separately.
 
-サーバーとテストは Node.js 24 以上のネイティブ TypeScript 実行機能で `.ts` を直接動かします。変換用の実行時依存やビルド工程はありません。ブラウザで直接読み込む `public/sync.js` はブラウザ向けの JavaScript としてそのまま残しています。TypeScript 化にはブラウザ用の変換工程が必要になるためです。
+`tsconfig.json` enables strict checks for `src/` and `test/` without emitting
+JavaScript. The browser loads `public/sync.js` directly, so it stays in
+JavaScript to avoid a build step.
 
-## ソース
+## Data storage
 
-- src/foods.json は順にID、分類、食材名、単位、基準量、販売単位です。
-- src/food.ts に計算、src/view.ts に画面、src/server.ts にHTTPとSQLiteの処理があります。
+tari creates `data/tari.sqlite` on first launch. All browsers on the same
+machine share this database. To back it up, stop the server and copy the
+entire `data/` directory.

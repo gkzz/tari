@@ -18,7 +18,7 @@ function isList(value: unknown): value is List {
 
 export function parseList(data: string): List {
   const value: unknown = JSON.parse(data);
-  if (!isList(value)) throw new TypeError("保存された食材データの形式が不正です。");
+  if (!isList(value)) throw new TypeError("Invalid stored grocery data.");
   return value;
 }
 
@@ -27,7 +27,7 @@ export const foods = rows.map(row => {
   return { id, group, name, unit, base, pack };
 });
 
-// 冷凍品は補充ライン、常備品はチェック、それ以外は販売単位で判定。
+// Restock frozen items at one-third of the target or less. Buy pantry items only when selected.
 export function buy(food: typeof foods[number], item: Item = {}) {
   const target = item.target ?? food.base;
   const stock = item.stock ?? 0;
@@ -36,7 +36,7 @@ export function buy(food: typeof foods[number], item: Item = {}) {
   return Math.max(0, Math.ceil((target - stock) / food.pack) * food.pack);
 }
 
-// 変更点だけを残す。失敗した入力はDBに書かない。
+// Keep only overrides and reject invalid input before writing to the database.
 export function change(list: List, form: URLSearchParams): List | null {
   const action = form.get("action");
   const next: List = {};

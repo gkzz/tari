@@ -7,7 +7,7 @@ const notices = {
   reset: "基準量を残して、新しい週に切り替えました。"
 };
 
-// HTMLに入れるのは食材マスタ、固定文言、検証済みの数値だけ。
+// Render only catalog entries, fixed labels, and validated numbers in HTML.
 export function render(path: string, list: List, rev: number, msg: string | null) {
   const shopping = path === "/list", target = path === "/target";
   const note = msg && Object.hasOwn(notices, msg) ? notices[msg as keyof typeof notices] : "";

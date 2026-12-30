@@ -1,11 +1,11 @@
 ## Summary
 
-<!-- 変更の目的と関連する Issue -->
+<!-- Describe the purpose of the change and link any related issues. -->
 
 ## What changed
 
-<!-- レビューで確認してほしい変更点 -->
+<!-- Highlight the changes reviewers should focus on. -->
 
 ## Testing
 
-<!-- 実行したコマンドと結果、未確認の項目とその理由 -->
+<!-- List the commands you ran, their results, and anything you could not verify. -->

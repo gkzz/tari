@@ -16,7 +16,7 @@ const update = db.prepare("UPDATE pantry SET data=?, revision=revision+1 WHERE i
 function readPantry() {
   const row = current.get();
   if (!row || typeof row.data !== "string" || typeof row.revision !== "number") {
-    throw new Error("食材データを読み取れません。");
+    throw new Error("Cannot read the pantry record.");
   }
   return { data: row.data, revision: row.revision };
 }
@@ -40,9 +40,9 @@ const server = createServer(async (req,res) => {
   }
   try {
     const host = req.headers.host;
-    if (!host || !["localhost:"+port, "127.0.0.1:"+port].includes(host)) return send(403,"Forbidden");
+    if (!host || !["localhost:"+port, "127.0.0.1:"+port].includes(host)) return send(403,"アクセスが拒否されました。");
     const origin = "http://"+host;
-    if (!req.url) return send(400,"Invalid URL");
+    if (!req.url) return send(400,"URLが正しくありません。");
     const url = new URL(req.url, origin);
     const path = url.pathname;
     if (req.method === "GET") {
@@ -51,19 +51,19 @@ const server = createServer(async (req,res) => {
         const [type, bytes] = asset;
         return send(200, bytes, type);
       }
-      if (!["/","/list","/target","/revision"].includes(path)) return send(404,"Not found");
+      if (!["/","/list","/target","/revision"].includes(path)) return send(404,"ページが見つかりません。");
       const {data,revision} = readPantry();
       if (path === "/revision") return send(200,String(revision));
       return send(200,render(path,parseList(data),revision,url.searchParams.get("msg")),"text/html");
     }
-    if (path !== "/save" || req.method !== "POST") return send(405,"Method not allowed");
-    if (req.headers.origin !== origin) return send(403,"Forbidden");
-    if (req.headers["content-type"]?.split(";")[0] !== "application/x-www-form-urlencoded") return send(415,"Invalid form");
+    if (path !== "/save" || req.method !== "POST") return send(405,"この操作はできません。");
+    if (req.headers.origin !== origin) return send(403,"アクセスが拒否されました。");
+    if (req.headers["content-type"]?.split(";")[0] !== "application/x-www-form-urlencoded") return send(415,"送信形式が正しくありません。");
     let body = "";
     req.setEncoding("utf8");
     for await (const chunk of req) {
       body += chunk;
-      if (body.length > 8192) return send(413,"Form too large");
+      if (body.length > 8192) return send(413,"送信するデータが大きすぎます。");
     }
     const form = new URLSearchParams(body);
     const {data,revision} = readPantry();
@@ -83,7 +83,7 @@ const server = createServer(async (req,res) => {
   }
 });
 server.on("error",e=>{
-  console.error("code" in e && e.code==="EADDRINUSE" ? "ポートが使用中です。PORT=8888 mise run dev をお試しください。" : e.message);
+  console.error("code" in e && e.code==="EADDRINUSE" ? "Port in use. Try PORT=8888 mise run dev." : e.message);
   process.exitCode=1;
 });
-server.listen(port,"127.0.0.1",()=>console.log("tari  http://localhost:"+port+"  (終了は Ctrl+C)"));
+server.listen(port,"127.0.0.1",()=>console.log("tari  http://localhost:"+port+"  (Press Ctrl+C to stop)"));
