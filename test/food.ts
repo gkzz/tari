@@ -8,6 +8,19 @@ test("parses empty lists and optional item fields", () => {
   assert.deepEqual(parseList(JSON.stringify(list)), list);
 });
 
+test("accepts saved stock and targets only from 0 through 99999", () => {
+  for (const field of ["stock", "target"]) {
+    for (const value of [0, 99999]) {
+      const list = { pork: { [field]: value } };
+      assert.deepEqual(parseList(JSON.stringify(list)), list);
+    }
+    for (const value of [-1, -0.01, 99999.01, 100000]) {
+      const data = JSON.stringify({ pork: { [field]: value } });
+      assert.throws(() => parseList(data), TypeError, data);
+    }
+  }
+});
+
 test("rejects invalid saved data structures and field types", () => {
   for (const data of [
     "null", "[]", "1", '{"egg":null}', '{"egg":[]}', '{"egg":1}',

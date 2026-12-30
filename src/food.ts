@@ -4,10 +4,14 @@ export type Item = { stock?: number; target?: number; done?: boolean };
 export type List = Record<string, Item>;
 export const maxQuantity = 99999;
 
+function isQuantity(value: unknown): value is number {
+  return typeof value === "number" && value >= 0 && value <= maxQuantity;
+}
+
 function isItem(value: unknown): value is Item {
   return typeof value === "object" && value !== null && !Array.isArray(value)
-    && (!("stock" in value) || Number.isFinite(value.stock))
-    && (!("target" in value) || Number.isFinite(value.target))
+    && (!("stock" in value) || isQuantity(value.stock))
+    && (!("target" in value) || isQuantity(value.target))
     && (!("done" in value) || typeof value.done === "boolean");
 }
 
