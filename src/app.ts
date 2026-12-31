@@ -4,7 +4,8 @@ import type { PantryStore } from "./store.ts";
 import { render } from "./view.ts";
 
 export { type List, parseList } from "./food.ts";
-export type { PantryStore } from "./store.ts";
+export type { Household, Member } from "./household.ts";
+export type { HouseholdStore, PantryStore } from "./store.ts";
 
 export { send };
 
