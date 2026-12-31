@@ -55,10 +55,23 @@ denies access. A lookup failure raises an error. The host binds a fresh
 `PantryStore` to the resolved household before calling `handle`.
 All members of that household can read and update its list.
 
-Bind each rendered form to the household that supplied its values. Reject
-a stale form if the active household changes, even when both revisions match.
-Use the authenticated membership to select the pantry. The browser's sync
-value must change when either the household or its revision changes.
+### Host responsibilities for household isolation
+
+`handle()` and `PantryStore` work with one pantry at a time. They compare
+numeric revisions and cannot detect a switch between households with equal
+revisions. A host that serves more than one household must wrap `handle()`.
+
+1. On each rendered page, attach a stable, unique household identifier to
+   every save form. Keep the hidden `rev` field unchanged.
+2. Before passing a `POST /save` request to `handle()`, reject a missing
+   identifier or one that differs from the current authenticated household.
+   Only the authenticated membership determines which pantry to open.
+3. Combine the household identifier and revision into the same decimal
+   string for the page's `data-rev` and the `GET /revision` response.
+   A fixed-width numeric prefix keeps the two parts unambiguous.
+   This lets `sync.js` detect a change to either value and reload the list.
+
+### Pantry storage
 
 `load()` returns a consistent list and revision. In one atomic operation,
 `save(list, expectedRevision)` checks the household's revision, replaces the
