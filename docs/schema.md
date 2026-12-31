@@ -61,15 +61,26 @@ All members of that household can read and update its list.
 numeric revisions and cannot detect a switch between households with equal
 revisions. A host that serves more than one household must wrap `handle()`.
 
-1. On each rendered page, attach a stable, unique household identifier to
-   every save form. Keep the hidden `rev` field unchanged.
-2. Before passing a `POST /save` request to `handle()`, reject a missing
-   identifier or one that differs from the current authenticated household.
+1. Add the household key defined below to every save form as a hidden
+   `household` field. Keep the hidden `rev` field unchanged.
+2. On `POST /save`, require exactly one `household` field matching the
+   authenticated household's key. Remove it before forwarding the form
+   to `handle()` so the key does not count toward the form size limit.
    Only the authenticated membership determines which pantry to open.
-3. Combine the household identifier and revision into the same decimal
-   string for the page's `data-rev` and the `GET /revision` response.
-   A fixed-width numeric prefix keeps the two parts unambiguous.
-   This lets `sync.js` detect a change to either value and reload the list.
+3. After `handle()` succeeds, prefix the page's `data-rev` value or the
+   `GET /revision` response body with the same household key. Use the
+   revision from that response to avoid a second read. `sync.js` compares
+   the resulting digit strings verbatim and reloads if either part changes.
+
+Encode each UTF-16 code unit of `Household.id` as five decimal digits,
+padding with leading zeros. Append `99999` to end the key. This marker
+exceeds the largest code unit (65535). To decode a sync token, read
+five digits at a time until the marker, then read the remaining digits
+as the decimal revision. Preserve leading zeros throughout.
+
+For example, ID `A` gives key `0006599999`. At revision 12, both
+`data-rev` and `GET /revision` carry `000659999912`. The save form
+still sends `rev=12`.
 
 ### Pantry storage
 
