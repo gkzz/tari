@@ -12,6 +12,8 @@ The app runs locally and has a Japanese interface.
 - Select pantry staples and check off purchases as you shop.
 - Start a new week without losing your targets.
 
+See the [household and pantry model](docs/schema.md) for membership and storage rules.
+
 ## Requirements
 
 Use Linux or WSL with Git and [mise](https://mise.jdx.dev/getting-started.html).
