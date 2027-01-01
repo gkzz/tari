@@ -36,3 +36,9 @@ select{font:inherit;color:inherit;padding:6px;border:1px solid #a7bfb4;border-ra
 .remove summary,.remove form{display:flex;justify-content:space-between;align-items:center;padding:12px;gap:12px}
 .remove span,.remove button{color:#943213;flex-shrink:0}
 .remove button{width:auto;background:#fff1eb;border-radius:10px}
+.entry{position:relative;border-bottom:1px solid #e1e9e3}
+.entry>a{position:absolute;right:62px;top:0;padding:12px;color:#155840;text-decoration:underline}
+.entry summary{gap:68px}
+.entry .remove{border:0}
+.actions{display:flex;align-items:center;gap:12px;padding:12px}
+.actions button{width:auto;border-radius:10px;background:#155840;color:white}

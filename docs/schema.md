@@ -44,6 +44,7 @@ Its value can include any of the following fields.
 | stock | Current quantity | 0–99999, up to two decimal places |
 | target | Weekly target | Integer from 0 through 99999 |
 | done | Purchase checked off | Boolean |
+| name | Name override for a default food | Same validation as a new food name |
 | definition | User-added food | Object with name, group, unit, base and pack |
 | deleted | Removed default food | `true`, with no other fields |
 
@@ -58,7 +59,9 @@ and staples. Staples also have a fixed base of 1.
 
 Existing lists need no migration. Default foods remain active unless marked
 deleted. Removing a user-added food removes its entire entry. Weekly resets
-preserve definitions, deletion markers and target overrides. Catalog edits
+preserve name overrides, definitions, deletion markers and target overrides.
+Renaming a custom food updates its definition in place. Restoring the default
+name removes the override. Food IDs stay stable. Catalog edits
 use the same revision check as stock edits.
 
 The [food module](../src/food.ts) validates stored lists and calculates purchases.

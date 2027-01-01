@@ -14,6 +14,7 @@ export type Item = {
   target?: number;
   done?: boolean;
   definition?: Definition;
+  name?: string;
   deleted?: true;
 };
 export type List = Record<string, Item>;
@@ -83,6 +84,7 @@ function isItem([id, value]: [string, unknown]): boolean {
       (value.deleted === true &&
         foods.some((f) => f.id === id) &&
         Object.keys(value).length === 1)) &&
+    (!("name" in value) || (foods.some((f) => f.id === id) && validText(value.name, 60))) &&
     (!("definition" in value) || (/^u[0-9a-f]{12}$/.test(id) && isDefinition(value.definition))) &&
     (!("stock" in value) || isQuantity(value.stock, "stock")) &&
     (!("target" in value) || isQuantity(value.target, "target")) &&
@@ -118,23 +120,48 @@ export const foods = rows.map((row) => {
 });
 
 export function catalog(list: List) {
-  const active = foods.filter((f) => !list[f.id]?.deleted);
+  const active = foods
+    .filter((f) => !list[f.id]?.deleted)
+    .map((f) => ({ ...f, name: list[f.id]?.name ?? f.name }));
   for (const [id, item] of Object.entries(list)) {
     if (item.definition) active.push({ ...item.definition, id });
   }
   return active;
 }
 
+function nameError(active: typeof foods, name: string, group: string, except?: string) {
+  if (!validText(name, 60)) return "食材名を1〜60文字で入力してください。";
+  if (active.some((f) => f.id !== except && f.group === group && normalizeName(f.name) === name))
+    return "同じカテゴリに同名の食材があります。";
+}
+
+export function editFood(list: List, form: URLSearchParams): List | string {
+  const active = catalog(list);
+  const food = active.find((f) => f.id === form.get("id"));
+  if (!food) return "編集する食材が見つかりません。";
+  const { id, group } = food;
+  const name = normalizeName(form.get("name") ?? "");
+  const error = nameError(active, name, group, id);
+  if (error) return error;
+  const item = { ...list[id] };
+  if (item.definition) item.definition = { ...item.definition, name };
+  else if (foods.find((f) => f.id === id)?.name === name) delete item.name;
+  else item.name = name;
+  const next = { ...list };
+  if (Object.keys(item).length) next[id] = item;
+  else delete next[id];
+  return next;
+}
+
 export function addFood(list: List, form: URLSearchParams): List | string {
   const name = normalizeName(form.get("name") ?? "");
   const unit = form.get("unit")?.trim() ?? "";
   const group = form.get("group") ?? "";
-  if (!validText(name, 60)) return "食材名を1〜60文字で入力してください。";
+  const active = catalog(list);
+  const error = nameError(active, name, group);
+  if (error) return error;
   if (!validText(unit, 10)) return "単位を1〜10文字で入力してください。";
   if (!Object.hasOwn(groups, group)) return "カテゴリを選んでください。";
-  const active = catalog(list);
-  if (active.some((f) => f.group === group && normalizeName(f.name) === name))
-    return "同じカテゴリに同名の食材があります。";
   // Keep full stock submissions within the 8192-character request limit.
   if (active.length >= 300) return "登録できる食材は300件までです。";
   const base = readQuantity(form.get("base"), "target");
@@ -208,7 +235,8 @@ export function change(list: List, form: URLSearchParams): List | null {
     }
     if (!item.stock) delete item.stock;
     if (!item.done || item.stock !== old.stock || item.target !== old.target) delete item.done;
-    if (item.definition || item.stock || item.target !== undefined || item.done) next[id] = item;
+    if (item.name || item.definition || item.stock || item.target !== undefined || item.done)
+      next[id] = item;
   }
   return next;
 }

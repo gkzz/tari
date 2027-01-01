@@ -62,7 +62,7 @@ test("saves weekly targets and preserves them when starting a new week", async (
 test("asks before discarding unsaved targets when opening food management", async ({ page }) => {
   await page.goto("/target");
   const pork = page.locator('input[name="pork"]');
-  const manage = page.getByRole("link", { name: "食材の追加・削除" });
+  const manage = page.getByRole("link", { name: "食材の管理" });
   await pork.fill("500");
   const messages: string[] = [];
   page.on("dialog", async (dialog) => {
@@ -106,7 +106,7 @@ test.describe("without JavaScript", () => {
   test("opens food management with a native link", async ({ page }) => {
     await page.goto("/target");
     await page.locator('input[name="pork"]').fill("500");
-    await page.getByText("食材の追加・削除").click();
+    await page.getByText("食材の管理").click();
     await expect(page).toHaveURL(/\/foods$/);
   });
 
@@ -125,7 +125,7 @@ test.describe("without JavaScript", () => {
 test("adds, checks, cancels deletion and removes a food on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/target");
-  await page.getByText("食材の追加・削除").click();
+  await page.getByText("食材の管理").click();
   const name = "牛肉<&>";
   await page.getByLabel("食材名").fill(name);
   await page.getByLabel("基準量").fill("5");
@@ -150,4 +150,24 @@ test("adds, checks, cancels deletion and removes a food on a narrow screen", asy
   await expect(page.getByRole("alert")).toHaveText("食材を削除しました。");
   await page.goto("/list");
   await expect(row).toHaveCount(0);
+});
+
+test("cancels and saves an escaped food name on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/foods");
+  const edit = page.getByRole("link", { name: "豚ロースを編集" });
+  const input = page.getByLabel("食材名");
+  await edit.click();
+  await expect(input).toHaveValue("豚ロース");
+  await input.fill("変更前");
+  await page.getByRole("link", { name: "キャンセル" }).click();
+  await edit.click();
+  await expect(input).toHaveValue("豚ロース");
+  const name = '豚肉"<b>&';
+  await input.fill(name);
+  await page.getByRole("button", { name: "保存する" }).click();
+  await expect(page.getByRole("alert")).toHaveText("食材名を変更しました。");
+  await page.getByRole("link", { name: `${name}を編集` }).click();
+  await expect(input).toHaveValue(name);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });

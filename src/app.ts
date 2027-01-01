@@ -1,5 +1,5 @@
 import { headers, internalError, type Operation, send } from "./errors.ts";
-import { addFood, change } from "./food.ts";
+import { addFood, change, editFood } from "./food.ts";
 import type { PantryStore } from "./store.ts";
 import { render } from "./view.ts";
 
@@ -41,7 +41,20 @@ export async function handle(
       const { list, revision } = await store.load();
       if (path === "/revision") return send(200, String(revision));
       operation = "page.render";
-      return send(200, render(path, list, revision, url.searchParams.get("msg")), "text/html");
+      return send(
+        200,
+        render(
+          path,
+          list,
+          revision,
+          url.searchParams.get("msg"),
+          "",
+          url.searchParams.has("edit")
+            ? new URLSearchParams({ action: "edit", id: url.searchParams.get("edit") ?? "" })
+            : undefined,
+        ),
+        "text/html",
+      );
     }
     if (path !== "/save" || request.method !== "POST") return send(405, "この操作はできません。");
     route = "/save";
@@ -66,7 +79,12 @@ export async function handle(
     if (form.get("rev") !== String(revision)) return go("/?msg=conflict");
     operation = "form.apply";
     const action = form.get("action");
-    const next = action === "add" ? addFood(list, form) : change(list, form);
+    const next =
+      action === "add"
+        ? addFood(list, form)
+        : action === "edit"
+          ? editFood(list, form)
+          : change(list, form);
     if (typeof next === "string")
       return send(400, render("/foods", list, revision, null, next, form), "text/html");
     if (!next && action === "delete") return send(400, "削除する食材が見つかりません。");
@@ -74,6 +92,8 @@ export async function handle(
     operation = "pantry.save";
     if (!(await store.save(next, revision))) return go("/?msg=conflict");
     switch (action) {
+      case "edit":
+        return go("/foods?msg=edited");
       case "add":
         return go("/foods?msg=added");
       case "delete":

@@ -10,7 +10,7 @@ The app runs locally and has a Japanese interface.
 - Set weekly targets and round purchases up to whole packs.
 - Restock frozen items when one-third or less of the target remains.
 - Select pantry staples and check off purchases as you shop.
-- Add or remove foods and keep your selections and targets across weeks.
+- Add, rename or remove foods and keep your selections and targets across weeks.
 
 See the [household and pantry model](docs/schema.md) for membership and storage rules.
 
@@ -54,12 +54,13 @@ Open [localhost:8787](http://localhost:8787). The server listens only on
 2. Select an item to mark it as purchased. This saves the check mark
    without changing your stock.
 3. Adjust your weekly targets as needed. Set a target to zero to skip an item.
-4. Open **基準量 → 食材の追加・削除** to manage up to 300 foods. Names must
+4. Open **基準量 → 食材の管理** to manage up to 300 foods. Names must
    be unique within a category. Enter the quantity per pack in the same unit
    as the target. Use 1 for loose items, frozen foods and pantry staples.
    For frozen foods the target is the amount in one bag. For pantry staples
    use a target of 1 and select them on the stock page.
-5. To remove a food, expand its row and confirm the name. This also clears
+5. Select **編集** to rename a food. Its stock, target and check mark stay intact.
+   To remove a food, expand its row and confirm the name. This also clears
    its stock, target and check mark. Adding the name again starts fresh.
 6. Start a new week to clear stock and check marks. Catalog changes persist.
 
