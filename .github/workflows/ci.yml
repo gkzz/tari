@@ -92,7 +92,7 @@ jobs:
           cache: false
 
       - name: Compare dependency declarations
-        uses: gkzz/vee/.github/actions/vee-diff@9adec372685fc9c19c308af03c0d2f8fae9549bf
+        uses: gkzz/vee/.github/actions/vee-diff@1a58ce33949b908d9a58db53ba1788dc5f3a41d2
         with:
           config-path: .veerc.json
           job-summary: 'true'
