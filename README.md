@@ -1,9 +1,17 @@
 # tari
 
+[日本語](README.ja.md)
+
 A grocery shopping planner based on what you already have.
 
 Enter your current stock and let tari calculate what to buy for the week.
 The app runs locally and has a Japanese interface.
+
+## Demo
+
+Set a weekly target of three tomatoes. With one left at home, tari puts two on your shopping list.
+
+![Add tomatoes, remove cabbage, enter one tomato in stock and check off the other two.](docs/demo/tari-foods-en.gif)
 
 ## Features
 
@@ -54,6 +62,7 @@ Open [localhost:8787](http://localhost:8787). The server listens only on
 2. Select an item to mark it as purchased. This saves the check mark
    without changing your stock.
 3. Adjust your weekly targets as needed. Set a target to zero to skip an item.
+   For pantry staples, clear the checkbox on the stock page and save.
 4. Open **基準量 → 食材の管理** to manage up to 300 foods. Names must
    be unique within a category. Enter the quantity per pack in the same unit
    as the target. Use 1 for loose items, frozen foods and pantry staples.
