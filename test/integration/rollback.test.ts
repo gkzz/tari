@@ -7,14 +7,16 @@ import { test } from "vitest";
 import { addFood, change } from "../../src/food.ts";
 import { sqliteStore } from "../../src/sqlite.ts";
 
-// Freeze the schema and JSON from before #15 (3ce40ef), independent of current initialization.
+// Keep the pre-#15 schema independent of the current database initialization.
+// https://github.com/gkzz/tari/blob/3ce40ef296fe4db33f08fa607e353557b37d13c0/src/init.sql#L1-L5
 const legacySchema = `
-  CREATE TABLE pantry (
+  CREATE TABLE IF NOT EXISTS pantry (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     revision INTEGER NOT NULL,
     data TEXT NOT NULL CHECK (json_valid(data))
   );
 `;
+// Synthetic test data in the pre-#15 format.
 const legacyData =
   '{"pork":{"stock":150.25,"target":500,"done":true},"egg":{"target":0},"extra0":{"stock":1,"done":true}}';
 
@@ -46,9 +48,14 @@ test("upgrades a pre-catalog pantry and restores its backup without losing the n
     );
     assert.ok(typeof added !== "string");
     assert.ok(await store.save(added, revision));
-    const removed = change(added, new URLSearchParams({ action: "delete", id: "chicken" }));
+
+    const saved = await store.load();
+    assert.equal(saved.revision, revision + 1);
+    assert.deepEqual(saved.list, added);
+
+    const removed = change(saved.list, new URLSearchParams({ action: "delete", id: "chicken" }));
     assert.ok(removed);
-    assert.ok(await store.save(removed, revision + 1));
+    assert.ok(await store.save(removed, saved.revision));
   } finally {
     db.close();
   }
