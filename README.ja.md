@@ -14,6 +14,7 @@ tari は、家にある食材の残量から、今週買い足すものと数量
 ## 起動する
 
 Linux または WSL で Git と [mise](https://mise.jdx.dev/getting-started.html) を使います。
+mise をまだインストールしていない場合は、[英語版のインストール手順](README.md#requirements)に従ってください。
 tari の実行には Node.js 24 以降が必要です。以下の手順で mise がインストールします。
 
 ```bash
