@@ -1,5 +1,5 @@
 import { headers, internalError, type Operation, send } from "./errors.ts";
-import { addFood, catalog, change, editFood } from "./food.ts";
+import { addFood, catalog, categories, change, changeCategory, editFood } from "./food.ts";
 import type { PantryStore } from "./store.ts";
 import { render } from "./view.ts";
 
@@ -34,7 +34,7 @@ export async function handle(
         for (const [name, value] of Object.entries(headers)) response.headers.set(name, value);
         return response;
       }
-      if (!["/", "/list", "/target", "/foods", "/revision"].includes(path))
+      if (!["/", "/list", "/target", "/foods", "/categories", "/revision"].includes(path))
         return send(404, "ページが見つかりません。");
       route = path;
       operation = "pantry.load";
@@ -43,6 +43,8 @@ export async function handle(
       const edit = url.searchParams.get("edit");
       if (path === "/foods" && edit !== null && !catalog(list).some((f) => f.id === edit))
         return go("/foods?msg=missing");
+      if (path === "/categories" && edit !== null && !categories(list).some((c) => c.id === edit))
+        return go("/categories?msg=missing-category");
       operation = "page.render";
       return send(
         200,
@@ -80,22 +82,36 @@ export async function handle(
     if (form.get("rev") !== String(revision)) return go("/?msg=conflict");
     operation = "form.apply";
     const action = form.get("action");
-    const next =
-      action === "add"
+    const category = action?.endsWith("-category");
+    const next = category
+      ? changeCategory(list, form)
+      : action === "add"
         ? addFood(list, form)
         : action === "edit"
           ? editFood(list, form)
           : change(list, form);
     if (typeof next === "string")
-      return send(400, render("/foods", list, revision, null, next, form), "text/html");
+      return send(
+        400,
+        render(category ? "/categories" : "/foods", list, revision, null, next, form),
+        "text/html",
+      );
     if (!next && action === "delete") return send(400, "削除する食材が見つかりません。");
     if (!next) return send(400, "数量を確認してから再入力してください。");
     if (action === "edit" && next === list) return go("/foods");
     operation = "pantry.save";
     if (!(await store.save(next, revision))) return go("/?msg=conflict");
+    if (category) return go(`/categories?msg=${action}`);
     switch (action) {
-      case "edit":
-        return go("/foods?msg=edited");
+      case "edit": {
+        const id = form.get("id") ?? "";
+        return go(
+          list[id]?.group !== next[id]?.group ||
+            list[id]?.definition?.group !== next[id]?.definition?.group
+            ? "/foods?msg=moved"
+            : "/foods?msg=edited",
+        );
+      }
       case "add":
         return go("/foods?msg=added");
       case "delete":

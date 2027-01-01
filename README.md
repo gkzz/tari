@@ -59,10 +59,16 @@ Open [localhost:8787](http://localhost:8787). The server listens only on
    as the target. Use 1 for loose items, frozen foods and pantry staples.
    For frozen foods the target is the amount in one bag. For pantry staples
    use a target of 1 and select them on the stock page.
-5. Select **編集** to rename a food. Its stock, target and check mark stay intact.
+   Choose the purchase rule when adding a food. The default is **通常**
+   (ordinary purchases). Choose **冷凍品** for frozen items or **常備品**
+   for manual selection. The rule stays fixed even if you move the food.
+5. Select **編集** to rename a food or change its category. Its stock, target and check mark stay intact.
    To remove a food, expand its row and confirm the name. This also clears
    its stock, target and check mark. Adding the name again starts fresh.
-6. Start a new week to clear stock and check marks. Catalog changes persist.
+6. Open **基準量 → カテゴリの管理** to add, rename or delete categories.
+   Move all foods out of a category before deleting it. If you delete the
+   last category, create one here before adding a food.
+7. Start a new week to clear stock and check marks. Catalog changes persist.
 
 The shopping list refreshes when another tab saves a change. If tari rejects
 a save because your form is out of date, reload the page and reapply your edits.
@@ -175,6 +181,9 @@ machine share this database. These instructions cover the local SQLite server.
    noted before making changes. Existing lists need no manual migration.
 
 ### Rolling back
+
+Older versions may reject custom categories, lose moves or apply the wrong
+purchase rules. Keep the upgraded database separate from the older app.
 
 Even versions that support adding and deleting foods can ignore renamed
 default foods and discard their name overrides on save. Restore the backup

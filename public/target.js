@@ -1,10 +1,24 @@
-const manageLink = document.querySelector('a[href="/foods"]');
-const targets = document.querySelectorAll('input[type="number"]');
+const editor = document.querySelector("form");
+function changed() {
+  return Array.from(editor.querySelectorAll("input,select")).some((field) => {
+    if (field.tagName === "SELECT") {
+      const initial = field.querySelector("option[selected]") ?? field.options[0];
+      return field.value !== initial.value;
+    }
+    return field.value !== field.defaultValue;
+  });
+}
 
-manageLink.addEventListener("click", (event) => {
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-  const changed = Array.from(targets).some((input) => input.value !== input.defaultValue);
-  if (changed && !window.confirm("未保存の基準量を破棄して、食材の管理に移動しますか？")) {
+function confirmDiscard(event) {
+  if (changed() && !window.confirm("未保存の変更を破棄してもよろしいですか？")) {
     event.preventDefault();
   }
+}
+
+document.addEventListener("click", (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (event.target.closest("a:not([data-cancel])")) confirmDiscard(event);
+});
+document.addEventListener("submit", (event) => {
+  if (event.target !== editor) confirmDiscard(event);
 });
