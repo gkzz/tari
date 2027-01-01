@@ -36,7 +36,7 @@ instants recorded on insertion and omitted from the application interfaces.
 
 ## List contents
 
-Each key in `data` identifies a [default food](../src/foods.json) or a user-added food.
+Except for `$categories`, each key in `data` identifies a [default food](../src/foods.json) or a user-added food.
 Its value can include any of the following fields.
 
 | Field | Meaning | Accepted values |
@@ -45,7 +45,8 @@ Its value can include any of the following fields.
 | target | Weekly target | Integer from 0 through 99999 |
 | done | Purchase checked off | Boolean |
 | name | Name override for a default food | Same validation as a new food name |
-| definition | User-added food | Object with name, group, unit, base and pack |
+| group | Category override for a default food | Active category ID |
+| definition | User-added food | Object with name, group, unit, base, pack and rule |
 | deleted | Removed default food | `true`, with no other fields |
 
 User-added IDs start with `u` followed by 12 lowercase hex digits. Names and
@@ -56,6 +57,26 @@ duplicate checks within a category.
 The group must be an existing category. The base is the initial target.
 Pack size is an integer from 1 through 99999, fixed at 1 for frozen foods
 and staples. Staples also have a fixed base of 1.
+
+The first category edit stores the complete ordered list in
+`$categories.categories`, an array of objects with stable `id` and unique
+`name` fields. A missing list selects the original categories. An empty array
+means all categories were removed. Custom IDs start with `c` followed by 12
+lowercase hex digits. Category names use the same normalization as food names
+with a limit of 30 UTF-16 code units. Only empty categories can be removed.
+Adding a category requires fewer than 100 existing categories. Larger saved
+lists remain readable. A new default food is skipped if its original category
+has been removed. Explicitly saved moves still require an active destination.
+
+The purchase rule belongs to each food. Defaults specify it in the last
+column of the catalog. New definitions store `normal` (whole packs),
+`frozen` (one bag at or below one third) or `pantry` (manual selection).
+New forms explicitly select `normal` by default. Forms without a rule field
+retain the purchase behavior of their original category.
+For older definitions without a rule, the reader infers it from the original
+group and records it on the first rename or move. Weekly resets preserve
+category membership and the category list. Storage adapters must round-trip
+the entire JSON object, including the reserved entry, in one revision.
 
 Existing lists need no migration. Default foods remain active unless marked
 deleted. Removing a user-added food removes its entire entry. Weekly resets

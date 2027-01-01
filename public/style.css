@@ -42,3 +42,5 @@ select{font:inherit;color:inherit;padding:6px;border:1px solid #a7bfb4;border-ra
 .entry .remove{border:0}
 .actions{display:flex;align-items:center;gap:12px;padding:12px}
 .actions button{width:auto;border-radius:10px;background:#155840;color:white}
+.management{display:flex;gap:8px}
+.add select{min-width:0}

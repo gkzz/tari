@@ -82,7 +82,14 @@ test("upgrades a pre-catalog pantry and restores its backup without losing the n
       ...JSON.parse(legacyData),
       chicken: { deleted: true },
       [custom]: {
-        definition: { name: "長芋", group: "vegetables", unit: "g", base: 300, pack: 1 },
+        definition: {
+          name: "長芋",
+          group: "vegetables",
+          unit: "g",
+          base: 300,
+          pack: 1,
+          rule: "normal",
+        },
       },
     });
   } finally {

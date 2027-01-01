@@ -1,9 +1,23 @@
-import { buy, catalog, countRemaining, groups, type List, maxQuantity } from "./food.ts";
+import {
+  buy,
+  catalog,
+  categories,
+  categoryWarning,
+  countRemaining,
+  groups,
+  type List,
+  maxQuantity,
+} from "./food.ts";
 
 export { groups };
 
 const notices = {
+  "add-category": "カテゴリを追加しました。",
+  "edit-category": "カテゴリ名を変更しました。",
+  "delete-category": "カテゴリを削除しました。",
+  moved: "食材の登録内容を変更しました。",
   missing: "編集する食材が見つかりません。すでに削除された可能性があります。",
+  "missing-category": "編集するカテゴリが見つかりません。すでに削除された可能性があります。",
   edited: "食材名を変更しました。",
   added: "食材を追加しました。",
   deleted: "食材を削除しました。",
@@ -21,22 +35,32 @@ function escapeHtml(text: string) {
     .replaceAll('"', "&quot;");
 }
 
-function fields(values: URLSearchParams, food?: ReturnType<typeof catalog>[number]) {
+function fields(list: List, values: URLSearchParams, food?: ReturnType<typeof catalog>[number]) {
   const value = (key: string, fallback = "") => escapeHtml(values.get(key) ?? fallback);
   const nameField = `<label>食材名<input name="name" required maxlength="60" value="${value("name", food?.name)}"></label>`;
-  if (food)
-    return `<section class="add"><h2>食材を編集</h2>
-    <input type="hidden" name="id" value="${food.id}">${nameField}
-    <div class="actions"><a href="/foods">キャンセル</a><button>保存する</button></div></section>`;
-  const options = Object.entries(groups)
+  const entries = categories(list);
+  if (!entries.length) return "<p>カテゴリの管理からカテゴリを追加してください。</p>";
+  const options = entries
     .map(
-      ([key, title]) =>
-        `<option value="${key}" ${values.get("group") === key ? "selected" : ""}>${title}</option>`,
+      ({ id, name }) =>
+        `<option value="${id}" ${(values.get("group") ?? food?.group) === id ? "selected" : ""}>${escapeHtml(name)}</option>`,
     )
     .join("");
+  const common = `${nameField}<label>カテゴリ<select name="group">${options}</select></label>`;
+  const rules = { normal: "通常", frozen: "冷凍品", pantry: "常備品" };
+  if (food)
+    return `<section class="add"><h2>食材を編集</h2>
+    <input type="hidden" name="id" value="${food.id}">${common}
+    <p>購入ルール（${rules[food.rule]}）は移動しても変わりません。</p>
+    <div class="actions"><a data-cancel href="/foods">キャンセル</a><button>保存する</button></div></section>`;
   return `<section class="add"><h2>食材を追加</h2>
-    ${nameField}
-    <label>カテゴリ<select name="group">${options}</select></label>
+    ${common}
+    <label>購入ルール<select name="rule">${Object.entries(rules)
+      .map(
+        ([id, title]) =>
+          `<option value="${id}" ${(values.get("rule") ?? "normal") === id ? "selected" : ""}>${title}</option>`,
+      )
+      .join("")}</select></label>
     <label>単位<input name="unit" required maxlength="10" value="${value("unit", "個")}"></label>
     <label>基準量<input name="base" type="number" inputmode="numeric" required min="0" max="${maxQuantity}" value="${value("base", "1")}"></label>
     <label>1パックの内容量<input name="pack" type="number" inputmode="numeric" required min="1" max="${maxQuantity}" value="${value("pack", "1")}"></label>
@@ -52,10 +76,13 @@ export function render(
   error = "",
   values = new URLSearchParams(),
 ) {
+  const categoryPage = path === "/categories";
   const manage = path === "/foods";
+  const editId = ["edit", "edit-category"].includes(values.get("action") ?? "")
+    ? values.get("id")
+    : null;
   const foods = catalog(list);
-  const editing =
-    values.get("action") === "edit" ? foods.find((f) => f.id === values.get("id")) : undefined;
+  const editing = foods.find((f) => f.id === editId);
   const shopping = path === "/list",
     target = path === "/target";
   const note = msg && Object.hasOwn(notices, msg) ? notices[msg as keyof typeof notices] : "";
@@ -63,10 +90,25 @@ export function render(
     <input type="hidden" name="rev" value="${rev}"><input type="hidden" name="action" value="${action}">`;
   const left = countRemaining(list);
   let content = "";
-  for (const [group, title] of Object.entries(groups)) {
-    if (target && group === "pantry") continue;
+  const entries = categories(list);
+  for (const { id: group, name: title } of entries) {
+    const members = foods.filter((f) => f.group === group);
+    if (categoryPage) {
+      const name = escapeHtml(title);
+      const count = members.length;
+      content += `<div class="entry"><a href="/categories?edit=${group}" aria-label="${name}を編集">編集</a>
+        <details class="remove"><summary>${name}（${count}件）<span>削除</span></summary>
+        ${
+          count
+            ? `<p>${categoryWarning(count)}</p>`
+            : `<p>「${name}」を削除しますか？</p>
+        ${form("delete-category")}<a href="/categories">キャンセル</a><button name="id" value="${group}">削除する</button></form>`
+        }</details></div>`;
+      continue;
+    }
     let rows = "";
-    for (const f of foods.filter((f) => f.group === group)) {
+    for (const f of members) {
+      if (target && f.rule === "pantry") continue;
       const { id, base, pack } = f;
       const name = escapeHtml(f.name);
       const unit = escapeHtml(f.unit);
@@ -82,14 +124,14 @@ export function render(
       if (shopping) {
         if (!qty) continue;
         const amount =
-          group === "frozen"
+          f.rule === "frozen"
             ? `1袋（${qty}${unit}）`
             : pack > 1
               ? `${qty / pack}パック（${qty}${unit}）`
               : qty + unit;
         rows += `${form("check")}<button id="row-${id}" name="id" value="${id}" aria-pressed="${!!item.done}">
           <span>${item.done ? "☑" : "☐"}　${name}</span><strong>${amount}</strong></button></form>`;
-      } else if (group === "pantry") {
+      } else if (f.rule === "pantry") {
         rows += `<label>${name}<input type="checkbox" name="${id}" ${item.stock ? "checked" : ""}></label>`;
       } else {
         rows += `<label><span>${name}<small>${target ? "初期値" : "基準"} ${target ? base : goal}${unit}</small></span>
@@ -97,8 +139,21 @@ export function render(
             step="${target ? 1 : 0.01}" value="${target ? goal : (item.stock ?? 0)}"> ${unit}</span></label>`;
       }
     }
-    if (rows) content += `<section><h2>${title}</h2>${rows}</section>`;
+    if (rows) content += `<section><h2>${escapeHtml(title)}</h2>${rows}</section>`;
   }
+  if (categoryPage) {
+    const category = entries.find((c) => c.id === editId);
+    content = `${form(category ? "edit-category" : "add-category")}<section class="add"><h2>カテゴリを${category ? "編集" : "追加"}</h2>
+      <label>カテゴリ名<input name="name" required maxlength="30" value="${escapeHtml(values.get("name") ?? category?.name ?? "")}"></label>
+      ${category ? `<input type="hidden" name="id" value="${category.id}"><div class="actions"><a data-cancel href="/categories">キャンセル</a><button>保存する</button></div>` : '<button class="save">追加する</button>'}</section></form>
+      <section><h2>登録済みのカテゴリ</h2>${content || "<p>カテゴリはありません。</p>"}</section>`;
+  } else if (manage) {
+    content = `${form(editing ? "edit" : "add")}${fields(list, values, editing)}</form><h2>登録済みの食材</h2>${content || "<p>登録された食材はありません。</p>"}`;
+  }
+  const links = `<script defer src="/target.js"></script><div class="management">
+    ${target ? "" : '<a class="manage" href="/target">基準量に戻る</a>'}
+    ${manage ? "" : '<a class="manage" href="/foods">食材の管理</a>'}
+    ${categoryPage ? "" : '<a class="manage" href="/categories">カテゴリの管理</a>'}</div>`;
   const tips = shopping
     ? "品名を押すと購入チェックが切り替わり、すぐに保存されます。"
     : target
@@ -112,14 +167,11 @@ export function render(
     <h1>今週の買い足し</h1>未購入 <b>${left}</b> 品</div><img src="/basket.svg" alt=""></header>
     <nav><a href="/" aria-current="${path === "/"}">残量入力</a>
     <a href="/list" aria-current="${shopping}">買い物リスト</a>
-    <a href="/target" aria-current="${target || manage}">基準量</a></nav>
+    <a href="/target" aria-current="${target || manage || categoryPage}">基準量</a></nav>
     ${note ? `<p role="alert">${note}</p>` : ""}${
-      manage
-        ? `<a class="manage" href="/target">基準量に戻る</a>
-      ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
-      ${form(editing ? "edit" : "add")}${fields(values, editing)}</form><h2>登録済みの食材</h2>${content || "<p>登録された食材はありません。</p>"}`
-        : `<p>${tips}</p>
-      ${target ? '<script defer src="/target.js"></script><a class="manage" href="/foods">食材の管理</a>' : ""}
+      manage || categoryPage
+        ? `${links}${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}${content}`
+        : `<p>${tips}</p>${target ? links : ""}
     ${
       shopping
         ? `<p id="status" role="status">${left ? "" : "買い足すものはありません。"}</p>
