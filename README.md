@@ -162,9 +162,34 @@ unit tests, integration tests, visual tests, and E2E tests as separate jobs.
 ## Data storage
 
 tari creates `data/tari.sqlite` on first launch. All browsers on the same
-machine share this database. To back it up, stop the server and copy the
-entire `data/` directory. Make a backup before upgrading.
+machine share this database. These instructions cover the local SQLite server.
 
-Older versions discard added foods and restore deleted defaults when they
-save. If you need to roll back, keep a separate copy of the current data
-and restore the backup from before the upgrade.
+### Before upgrading
+
+1. Note the current app version, a few stock values, targets and check marks.
+2. Close all tari tabs and stop the server. Copy the entire `data/` directory
+   to a private location outside the repository. Label the copy with the
+   version and date. Confirm that it contains `tari.sqlite`.
+3. Start the new version with the original directory. Check the values you
+   noted before making changes. Existing lists need no manual migration.
+
+### Rolling back to a version before food management
+
+Never let the old version save to the upgraded database. It can drop added
+foods and bring back deleted defaults. Restoring a backup returns the list
+to the time of the backup, including stock, targets and check marks.
+
+If you have no pre-upgrade backup, stay on the newer version with its current data.
+
+1. Close all tabs and stop the server. Move the current `data/` directory
+   to a separate private location. Keep both copies.
+2. Switch to the matching older version. Copy the entire pre-upgrade backup
+   into place as `data/`. Check that `data/tari.sqlite` exists before starting
+   the server. Do not combine files from different copies.
+3. Run `mise run dev` and open a fresh tab. Verify the stock, targets and
+   check marks you noted. If the list looks wrong, stop before saving and
+   check the version and backup path.
+
+To return to the newer list, stop the server, keep the rollback directory
+separate and restore a copy of the newer directory with the newer app.
+The two copies do not merge changes.
