@@ -36,7 +36,7 @@ instants recorded on insertion and omitted from the application interfaces.
 
 ## List contents
 
-Each key in `data` is a food ID from the [catalog](../src/foods.json).
+Each key in `data` identifies a [default food](../src/foods.json) or a user-added food.
 Its value can include any of the following fields.
 
 | Field | Meaning | Accepted values |
@@ -44,6 +44,22 @@ Its value can include any of the following fields.
 | stock | Current quantity | 0–99999, up to two decimal places |
 | target | Weekly target | Integer from 0 through 99999 |
 | done | Purchase checked off | Boolean |
+| definition | User-added food | Object with name, group, unit, base and pack |
+| deleted | Removed default food | `true`, with no other fields |
+
+User-added IDs start with `u` followed by 12 lowercase hex digits. Names and
+units are trimmed and limited to 60 and 10 UTF-16 code units respectively.
+Names omit zero-width spaces (U+200B), use NFC normalization and collapse
+consecutive ASCII spaces and tabs to a single space for storage and
+duplicate checks within a category.
+The group must be an existing category. The base is the initial target.
+Pack size is an integer from 1 through 99999, fixed at 1 for frozen foods
+and staples. Staples also have a fixed base of 1.
+
+Existing lists need no migration. Default foods remain active unless marked
+deleted. Removing a user-added food removes its entire entry. Weekly resets
+preserve definitions, deletion markers and target overrides. Catalog edits
+use the same revision check as stock edits.
 
 The [food module](../src/food.ts) validates stored lists and calculates purchases.
 

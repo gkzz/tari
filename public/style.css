@@ -26,3 +26,13 @@ button.save:hover{background:#19684e}
 header b{font-size:25px}
 p{font-size:15px}
 @media(max-width:380px){label,button{padding:12px 8px;font-size:14px}header{padding:14px}}
+section{overflow-wrap:anywhere}
+label>span:last-child,strong{flex-shrink:0}
+.manage{display:block;background:white;border:1px solid #15634b;border-radius:12px;font-weight:bold}
+.add input[name=name],select{width:60%;text-align:left}
+select{font:inherit;color:inherit;padding:6px;border:1px solid #a7bfb4;border-radius:8px}
+.add p,.remove p{margin:12px}
+.remove{margin:0;border-bottom:1px solid #e1e9e3}
+.remove summary,.remove form{display:flex;justify-content:space-between;align-items:center;padding:12px;gap:12px}
+.remove span,.remove button{color:#943213;flex-shrink:0}
+.remove button{width:auto;background:#fff1eb;border-radius:10px}
