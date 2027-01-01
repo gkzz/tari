@@ -3,6 +3,8 @@ import { buy, catalog, countRemaining, groups, type List, maxQuantity } from "./
 export { groups };
 
 const notices = {
+  missing: "編集する食材が見つかりません。すでに削除された可能性があります。",
+  edited: "食材名を変更しました。",
   added: "食材を追加しました。",
   deleted: "食材を削除しました。",
   conflict:
@@ -19,8 +21,13 @@ function escapeHtml(text: string) {
     .replaceAll('"', "&quot;");
 }
 
-function fields(values: URLSearchParams) {
+function fields(values: URLSearchParams, food?: ReturnType<typeof catalog>[number]) {
   const value = (key: string, fallback = "") => escapeHtml(values.get(key) ?? fallback);
+  const nameField = `<label>食材名<input name="name" required maxlength="60" value="${value("name", food?.name)}"></label>`;
+  if (food)
+    return `<section class="add"><h2>食材を編集</h2>
+    <input type="hidden" name="id" value="${food.id}">${nameField}
+    <div class="actions"><a href="/foods">キャンセル</a><button>保存する</button></div></section>`;
   const options = Object.entries(groups)
     .map(
       ([key, title]) =>
@@ -28,7 +35,7 @@ function fields(values: URLSearchParams) {
     )
     .join("");
   return `<section class="add"><h2>食材を追加</h2>
-    <label>食材名<input name="name" required maxlength="60" value="${value("name")}"></label>
+    ${nameField}
     <label>カテゴリ<select name="group">${options}</select></label>
     <label>単位<input name="unit" required maxlength="10" value="${value("unit", "個")}"></label>
     <label>基準量<input name="base" type="number" inputmode="numeric" required min="0" max="${maxQuantity}" value="${value("base", "1")}"></label>
@@ -47,6 +54,8 @@ export function render(
 ) {
   const manage = path === "/foods";
   const foods = catalog(list);
+  const editing =
+    values.get("action") === "edit" ? foods.find((f) => f.id === values.get("id")) : undefined;
   const shopping = path === "/list",
     target = path === "/target";
   const note = msg && Object.hasOwn(notices, msg) ? notices[msg as keyof typeof notices] : "";
@@ -62,9 +71,9 @@ export function render(
       const name = escapeHtml(f.name);
       const unit = escapeHtml(f.unit);
       if (manage) {
-        rows += `<details class="remove"><summary>${name}<span>削除</span></summary>
+        rows += `<div class="entry"><a href="/foods?edit=${id}" aria-label="${name}を編集">編集</a><details class="remove"><summary>${name}<span>削除</span></summary>
           <p>「${name}」を削除しますか？ 残量・基準量・購入チェックも消えます。</p>
-          ${form("delete")}<a href="/foods">キャンセル</a><button name="id" value="${id}">削除する</button></form></details>`;
+          ${form("delete")}<a href="/foods">キャンセル</a><button name="id" value="${id}">削除する</button></form></details></div>`;
         continue;
       }
       const item = list[id] ?? {},
@@ -108,9 +117,9 @@ export function render(
       manage
         ? `<a class="manage" href="/target">基準量に戻る</a>
       ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
-      ${form("add")}${fields(values)}</form><h2>食材を削除</h2>${content || "<p>登録された食材はありません。</p>"}`
+      ${form(editing ? "edit" : "add")}${fields(values, editing)}</form><h2>登録済みの食材</h2>${content || "<p>登録された食材はありません。</p>"}`
         : `<p>${tips}</p>
-      ${target ? '<script defer src="/target.js"></script><a class="manage" href="/foods">食材の追加・削除</a>' : ""}
+      ${target ? '<script defer src="/target.js"></script><a class="manage" href="/foods">食材の管理</a>' : ""}
     ${
       shopping
         ? `<p id="status" role="status">${left ? "" : "買い足すものはありません。"}</p>

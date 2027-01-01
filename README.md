@@ -18,7 +18,7 @@ Set a weekly target of three tomatoes. With one left at home, tari puts two on y
 - Set weekly targets and round purchases up to whole packs.
 - Restock frozen items when one-third or less of the target remains.
 - Select pantry staples and check off purchases as you shop.
-- Add or remove foods and keep your selections and targets across weeks.
+- Add, rename or remove foods and keep your selections and targets across weeks.
 
 See the [household and pantry model](docs/schema.md) for membership and storage rules.
 
@@ -63,12 +63,13 @@ Open [localhost:8787](http://localhost:8787). The server listens only on
    without changing your stock.
 3. Adjust your weekly targets as needed. Set a target to zero to skip an item.
    For pantry staples, clear the checkbox on the stock page and save.
-4. Open **基準量 → 食材の追加・削除** to manage up to 300 foods. Names must
+4. Open **基準量 → 食材の管理** to manage up to 300 foods. Names must
    be unique within a category. Enter the quantity per pack in the same unit
    as the target. Use 1 for loose items, frozen foods and pantry staples.
    For frozen foods the target is the amount in one bag. For pantry staples
    use a target of 1 and select them on the stock page.
-5. To remove a food, expand its row and confirm the name. This also clears
+5. Select **編集** to rename a food. Its stock, target and check mark stay intact.
+   To remove a food, expand its row and confirm the name. This also clears
    its stock, target and check mark. Adding the name again starts fresh.
 6. Start a new week to clear stock and check marks. Catalog changes persist.
 
@@ -182,7 +183,11 @@ machine share this database. These instructions cover the local SQLite server.
 3. Start the new version with the original directory. Check the values you
    noted before making changes. Existing lists need no manual migration.
 
-### Rolling back to a version before food management
+### Rolling back
+
+Even versions that support adding and deleting foods can ignore renamed
+default foods and discard their name overrides on save. Restore the backup
+that matches the older version using the steps below.
 
 Never let the old version save to the upgraded database. It can drop added
 foods and bring back deleted defaults. Restoring a backup returns the list
