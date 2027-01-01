@@ -143,6 +143,7 @@ export function editFood(list: List, form: URLSearchParams): List | string {
   const name = normalizeName(form.get("name") ?? "");
   const error = nameError(active, name, group, id);
   if (error) return error;
+  if (name === normalizeName(food.name) && group === food.group) return list;
   const item = { ...list[id] };
   if (item.definition) item.definition = { ...item.definition, name };
   else if (foods.find((f) => f.id === id)?.name === name) delete item.name;

@@ -1,5 +1,5 @@
 import { headers, internalError, type Operation, send } from "./errors.ts";
-import { addFood, change, editFood } from "./food.ts";
+import { addFood, catalog, change, editFood } from "./food.ts";
 import type { PantryStore } from "./store.ts";
 import { render } from "./view.ts";
 
@@ -40,6 +40,9 @@ export async function handle(
       operation = "pantry.load";
       const { list, revision } = await store.load();
       if (path === "/revision") return send(200, String(revision));
+      const edit = url.searchParams.get("edit");
+      if (path === "/foods" && edit !== null && !catalog(list).some((f) => f.id === edit))
+        return go("/foods?msg=missing");
       operation = "page.render";
       return send(
         200,
@@ -49,9 +52,7 @@ export async function handle(
           revision,
           url.searchParams.get("msg"),
           "",
-          url.searchParams.has("edit")
-            ? new URLSearchParams({ action: "edit", id: url.searchParams.get("edit") ?? "" })
-            : undefined,
+          edit !== null ? new URLSearchParams({ action: "edit", id: edit }) : undefined,
         ),
         "text/html",
       );
@@ -89,6 +90,7 @@ export async function handle(
       return send(400, render("/foods", list, revision, null, next, form), "text/html");
     if (!next && action === "delete") return send(400, "削除する食材が見つかりません。");
     if (!next) return send(400, "数量を確認してから再入力してください。");
+    if (action === "edit" && next === list) return go("/foods");
     operation = "pantry.save";
     if (!(await store.save(next, revision))) return go("/?msg=conflict");
     switch (action) {

@@ -148,7 +148,47 @@ test("allows the same name in another group and keeps it across weeks", async (t
     const result = await post(server.url, { action: "edit", id: "pork", name: "玉ねぎ", rev });
     assert.equal(result.status, 303);
   }
-  assert.equal((await post(server.url, { action: "reset", rev: "2" })).status, 303);
+  assert.equal(snapshot().revision, 1);
+  assert.equal((await post(server.url, { action: "reset", rev: "1" })).status, 303);
   await server.restart();
   assert.deepEqual(snapshot().data, { pork: { name: "玉ねぎ" } });
+});
+
+test("redirects stale edit links to food management with a warning", async (t) => {
+  const { server, snapshot } = await setupPantry(t);
+  assert.equal((await post(server.url, { rev: "0", action: "delete", id: "pork" })).status, 303);
+  const page = await fetch(`${server.url}/foods?edit=pork`);
+  assert.equal(page.url, `${server.url}/foods?msg=missing`);
+  assert.match(
+    await page.text(),
+    /編集する食材が見つかりません。すでに削除された可能性があります。/,
+  );
+  assert.equal(snapshot().revision, 1);
+});
+
+test("restoring the original name removes only the override and leaves no empty item", async (t) => {
+  const { server, save, snapshot } = await setupPantry(t);
+  const edit = async (name: string) => {
+    const response = await post(server.url, {
+      rev: String(snapshot().revision),
+      action: "edit",
+      id: "pork",
+      name,
+    });
+    assert.equal(response.status, 303);
+  };
+  await edit("豚肩ロース");
+  assert.deepEqual(snapshot().data, { pork: { name: "豚肩ロース" } });
+  await edit("豚ロース");
+  assert.deepEqual(snapshot().data, {});
+  await save(2, "target", "500");
+  await save(3, "stock", "125");
+  await save(4, "check");
+  const before = snapshot().data;
+  await edit("豚肩ロース");
+  const renamed = snapshot();
+  await edit(" 豚肩ロース ");
+  assert.deepEqual(snapshot(), renamed);
+  await edit("豚ロース");
+  assert.deepEqual(snapshot().data, before);
 });

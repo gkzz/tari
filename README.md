@@ -174,7 +174,11 @@ machine share this database. These instructions cover the local SQLite server.
 3. Start the new version with the original directory. Check the values you
    noted before making changes. Existing lists need no manual migration.
 
-### Rolling back to a version before food management
+### Rolling back
+
+Even versions that support adding and deleting foods can ignore renamed
+default foods and discard their name overrides on save. Restore the backup
+that matches the older version using the steps below.
 
 Never let the old version save to the upgraded database. It can drop added
 foods and bring back deleted defaults. Restoring a backup returns the list

@@ -3,6 +3,7 @@ import { buy, catalog, countRemaining, groups, type List, maxQuantity } from "./
 export { groups };
 
 const notices = {
+  missing: "編集する食材が見つかりません。すでに削除された可能性があります。",
   edited: "食材名を変更しました。",
   added: "食材を追加しました。",
   deleted: "食材を削除しました。",
