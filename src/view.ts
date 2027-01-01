@@ -110,7 +110,7 @@ export function render(
       ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
       ${form("add")}${fields(values)}</form><h2>食材を削除</h2>${content || "<p>登録された食材はありません。</p>"}`
         : `<p>${tips}</p>
-      ${target ? '<a class="manage" href="/foods">食材の追加・削除</a>' : ""}
+      ${target ? '<script defer src="/target.js"></script><a class="manage" href="/foods">食材の追加・削除</a>' : ""}
     ${
       shopping
         ? `<p id="status" role="status">${left ? "" : "買い足すものはありません。"}</p>

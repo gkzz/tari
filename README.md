@@ -85,8 +85,8 @@ Vitest runs the unit and integration suites. The mise tasks install development
 dependencies as needed. Run `mise run install` to install them separately.
 
 `tsconfig.json` enables strict checks for `src/` and `test/` without emitting
-JavaScript. The browser loads `public/sync.js` directly, so it stays in
-JavaScript to avoid a build step.
+JavaScript. The browser loads `public/sync.js` and `public/target.js` directly
+without a build step.
 
 ### Reuse the request handler
 
@@ -106,7 +106,7 @@ It uses the shopping rules in `src/food.ts` and the templates in `src/view.ts`.
 The host validates the request host and controls access before calling
 `handle`. Pass the original URL and Origin header through for form submissions.
 Serve `public/` separately or pass an async function as the third argument
-to return a `Response` for `/style.css`, `/basket.svg`, and `/sync.js`.
+to return a `Response` for `/style.css`, `/basket.svg`, `/sync.js`, and `/target.js`.
 
 Other storage backends must follow the `PantryStore` contract in `src/store.ts`.
 

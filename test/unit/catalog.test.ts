@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { catalog, change, countRemaining, foods, type List } from "../../src/food.ts";
+import { addFood, catalog, change, countRemaining, foods, type List } from "../../src/food.ts";
 import { groups, render } from "../../src/view.ts";
 
 test("food IDs are unique", () => {
@@ -31,4 +31,17 @@ test("an empty catalog stays empty through saves and resets", () => {
   assert.deepEqual(catalog(list), []);
   assert.equal(countRemaining(list), 0);
   assert.match(render("/list", list, 1, null), /買い足すものはありません/);
+});
+
+test("ignores zero-width spaces when validating and storing food names", () => {
+  const add = (name: string) =>
+    addFood(
+      {},
+      new URLSearchParams({ name, group: "vegetables", unit: "個", base: "1", pack: "1" }),
+    );
+  assert.equal(typeof add("\u200B"), "string");
+  assert.equal(typeof add("玉ねぎ\u200B"), "string");
+  const list = add("長\u200B芋");
+  assert.ok(typeof list !== "string");
+  assert.ok(catalog(list).some((food) => food.name === "長芋"));
 });

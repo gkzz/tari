@@ -25,7 +25,7 @@ export async function handle(
     const url = new URL(request.url);
     const path = url.pathname;
     if (request.method === "GET") {
-      if (asset && ["/style.css", "/basket.svg", "/sync.js"].includes(path)) {
+      if (asset && ["/style.css", "/basket.svg", "/sync.js", "/target.js"].includes(path)) {
         route = path;
         operation = "asset.load";
         const file = await asset(path);

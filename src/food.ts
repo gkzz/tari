@@ -34,8 +34,9 @@ function readQuantity(raw: string | null, field: "stock" | "target") {
 }
 
 function normalizeName(name: string) {
-  // Match the whitespace users see in HTML, including names stored before this change.
+  // Ignore zero-width spaces from pasted text and collapse whitespace as HTML does.
   return name
+    .replaceAll("\u200B", "")
     .trim()
     .replace(/[ \t]+/g, " ")
     .normalize();

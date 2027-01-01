@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
 import { test } from "vitest";
-import { catalog, parseList } from "../../src/food.ts";
+import { catalog, foods, parseList } from "../../src/food.ts";
 import { setupPantry } from "../helpers/pantry.ts";
 
 const valid = {
@@ -131,4 +132,53 @@ test("catalog changes survive a restart and weekly reset while existing data rem
   await server.restart();
   assert.doesNotMatch(await page(server.url, "/"), /name="egg"/);
   assert.match(await page(server.url, "/target"), /長芋/);
+});
+
+test("enforces the 300-food limit and keeps stock forms within the request limit", async (t) => {
+  const { server, snapshot } = await setupPantry(t);
+  const db = new DatabaseSync(server.dbPath);
+  try {
+    const seeded: Record<string, unknown> = {};
+    for (let index = 0; index < 299 - foods.length; index++) {
+      const id = `u${index.toString(16).padStart(12, "0")}`;
+      seeded[id] = {
+        definition: {
+          name: `保存済み野菜${index}`,
+          group: "vegetables",
+          unit: "g",
+          base: 1,
+          pack: 1,
+        },
+      };
+    }
+    db.prepare("UPDATE pantry SET data = ? WHERE id = 1").run(JSON.stringify(seeded));
+  } finally {
+    db.close();
+  }
+
+  assert.equal(snapshot().revision, 0);
+  assert.equal(catalog(parseList(JSON.stringify(snapshot().data))).length, 299);
+  assert.equal((await post(server.url, { rev: "0", ...valid })).status, 303);
+  const atLimit = parseList(JSON.stringify(snapshot().data));
+  assert.equal(catalog(atLimit).length, 300);
+
+  const extra = { ...valid, name: "上限超過", rev: "1" };
+  assert.equal((await post(server.url, extra)).status, 400);
+  assert.equal(catalog(parseList(JSON.stringify(snapshot().data))).length, 300);
+
+  const stockFields: Record<string, string> = { action: "stock", rev: "1" };
+  for (const food of catalog(atLimit)) {
+    stockFields[food.id] = food.group === "pantry" ? "1" : "99998.99";
+  }
+  assert.equal((await post(server.url, stockFields)).status, 303);
+  const savedStock = parseList(JSON.stringify(snapshot().data));
+  assert.equal(catalog(savedStock).length, 300);
+  assert.equal(Object.keys(savedStock).filter((id) => savedStock[id]?.stock).length, 300);
+  assert.equal(savedStock.pork?.stock, 99998.99);
+  assert.equal(savedStock.extra0?.stock, 1);
+
+  assert.equal((await post(server.url, { action: "delete", id: "pork", rev: "2" })).status, 303);
+  assert.equal(catalog(parseList(JSON.stringify(snapshot().data))).length, 299);
+  assert.equal((await post(server.url, { ...extra, rev: "3" })).status, 303);
+  assert.equal(catalog(parseList(JSON.stringify(snapshot().data))).length, 300);
 });

@@ -59,6 +59,30 @@ test("saves weekly targets and preserves them when starting a new week", async (
   await expect(page.locator('input[name="pork"]')).toHaveValue("500");
 });
 
+test("asks before discarding unsaved targets when opening food management", async ({ page }) => {
+  await page.goto("/target");
+  const pork = page.locator('input[name="pork"]');
+  const manage = page.getByRole("link", { name: "食材の追加・削除" });
+  await pork.fill("500");
+  const messages: string[] = [];
+  page.on("dialog", async (dialog) => {
+    messages.push(dialog.message());
+    if (messages.length === 1) await dialog.dismiss();
+    else await dialog.accept();
+  });
+  await manage.click();
+  await expect(pork).toHaveValue("500");
+  await manage.click();
+  await expect(page).toHaveURL(/\/foods$/);
+  await page.getByText("基準量に戻る").click();
+  await expect(pork).toHaveValue("400");
+  await pork.fill("500");
+  await pork.fill("400");
+  await manage.click();
+  await expect(page).toHaveURL(/\/foods$/);
+  expect(messages).toEqual([expect.stringContaining("未保存"), expect.stringContaining("未保存")]);
+});
+
 test.describe("mobile", () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 812 } });
 
@@ -78,6 +102,13 @@ test.describe("mobile", () => {
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
+
+  test("opens food management with a native link", async ({ page }) => {
+    await page.goto("/target");
+    await page.locator('input[name="pork"]').fill("500");
+    await page.getByText("食材の追加・削除").click();
+    await expect(page).toHaveURL(/\/foods$/);
+  });
 
   test("saves stock and navigates with native form submissions", async ({ page }) => {
     await page.goto("/");

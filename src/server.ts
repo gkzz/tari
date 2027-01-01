@@ -18,6 +18,7 @@ function start() {
     "style.css": "text/css",
     "basket.svg": "image/svg+xml",
     "sync.js": "text/javascript",
+    "target.js": "text/javascript",
   }))
     assets.set(`/${name}`, [type, readFileSync(new URL(`../public/${name}`, import.meta.url))]);
 

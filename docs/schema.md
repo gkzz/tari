@@ -49,8 +49,9 @@ Its value can include any of the following fields.
 
 User-added IDs start with `u` followed by 12 lowercase hex digits. Names and
 units are trimmed and limited to 60 and 10 UTF-16 code units respectively.
-Names use NFC normalization and collapse consecutive ASCII spaces and tabs
-to a single space for storage and duplicate checks within a category.
+Names omit zero-width spaces (U+200B), use NFC normalization and collapse
+consecutive ASCII spaces and tabs to a single space for storage and
+duplicate checks within a category.
 The group must be an existing category. The base is the initial target.
 Pack size is an integer from 1 through 99999, fixed at 1 for frozen foods
 and staples. Staples also have a fixed base of 1.
