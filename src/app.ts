@@ -98,7 +98,7 @@ export async function handle(
       );
     if (!next && action === "delete") return send(400, "削除する食材が見つかりません。");
     if (!next) return send(400, "数量を確認してから再入力してください。");
-    if (action === "edit" && next === list) return go("/foods");
+    if (next === list) return go(category ? "/categories" : "/foods");
     operation = "pantry.save";
     if (!(await store.save(next, revision))) return go("/?msg=conflict");
     if (category) return go(`/categories?msg=${action}`);

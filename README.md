@@ -74,7 +74,7 @@ Open [localhost:8787](http://localhost:8787). The server listens only on
 5. Select **編集** to rename a food or change its category. Its stock, target and check mark stay intact.
    To remove a food, expand its row and confirm the name. This also clears
    its stock, target and check mark. Adding the name again starts fresh.
-6. Open **基準量 → カテゴリの管理** to add, rename or delete categories.
+6. Open **基準量 → カテゴリの管理** to manage up to 100 categories.
    Move all foods out of a category before deleting it. If you delete the
    last category, create one here before adding a food.
 7. Start a new week to clear stock and check marks. Catalog changes persist.

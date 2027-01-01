@@ -58,7 +58,7 @@ function fields(list: List, values: URLSearchParams, food?: ReturnType<typeof ca
     <label>購入ルール<select name="rule">${Object.entries(rules)
       .map(
         ([id, title]) =>
-          `<option value="${id}" ${values.get("rule") === id ? "selected" : ""}>${title}</option>`,
+          `<option value="${id}" ${(values.get("rule") ?? "normal") === id ? "selected" : ""}>${title}</option>`,
       )
       .join("")}</select></label>
     <label>単位<input name="unit" required maxlength="10" value="${value("unit", "個")}"></label>

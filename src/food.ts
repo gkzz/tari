@@ -106,8 +106,11 @@ export function changeCategory(list: List, form: URLSearchParams): List | string
     if (!validText(name, 30)) return "カテゴリ名を1〜30文字で入力してください。";
     if (entries.some((c) => c.name === name && (action !== "edit-category" || c.id !== id)))
       return "同名のカテゴリがあります。";
+    if (action === "edit-category" && entries.some((c) => c.id === id && c.name === name))
+      return list;
     if (action === "edit-category") next = entries.map((c) => (c.id === id ? { ...c, name } : c));
     else if (action === "add-category") {
+      if (entries.length >= 100) return "登録できるカテゴリは100件までです。";
       let key: string;
       do {
         key = `c${crypto.randomUUID().slice(-12)}`;
@@ -203,8 +206,10 @@ export const foods = rows.map((row) => {
 });
 
 export function catalog(list: List) {
+  const ids = new Set(categories(list).map((c) => c.id));
+  // Skip future defaults in removed categories. Stored entries still need validation.
   const active = foods
-    .filter((f) => !list[f.id]?.deleted)
+    .filter((f) => !list[f.id]?.deleted && (Object.hasOwn(list, f.id) || ids.has(f.group)))
     .map((f) => ({ ...f, group: list[f.id]?.group ?? f.group, name: list[f.id]?.name ?? f.name }));
   for (const [id, item] of Object.entries(list)) {
     if (item.definition)
@@ -260,7 +265,7 @@ export function addFood(list: List, form: URLSearchParams): List | string {
   if (!categories(list).some((c) => c.id === group)) return "カテゴリを選んでください。";
   // Keep full stock submissions within the 8192-character request limit.
   if (active.length >= 300) return "登録できる食材は300件までです。";
-  const rule = form.get("rule") ?? "normal";
+  const rule = form.get("rule") ?? legacyRule(group);
   if (!isRule(rule)) return "購入ルールを選んでください。";
   const base = readQuantity(form.get("base"), "target");
   const pack = readQuantity(form.get("pack"), "target");

@@ -176,3 +176,72 @@ test("can reach zero categories and keeps that state through reset and restart",
   assert.equal(categories(empty).length, 0);
   assert.equal(catalog(empty).length, 0);
 });
+
+test("rejects duplicate additions and skips normalized unchanged category edits", async (t) => {
+  const { server, snapshot } = await setupPantry(t);
+  assert.equal(
+    (await post(server.url, { rev: "0", action: "add-category", name: "朝  食" })).status,
+    303,
+  );
+  const before = snapshot();
+  const response = await post(server.url, {
+    rev: "1",
+    action: "add-category",
+    name: "朝 食",
+  });
+  assert.equal(response.status, 400);
+  assert.match(await response.text(), /カテゴリ/);
+  const added = categories(parseList(JSON.stringify(before.data))).at(-1);
+  assert.ok(added);
+  const unchanged = await post(server.url, {
+    rev: "1",
+    action: "edit-category",
+    id: added.id,
+    name: " 朝  食 ",
+  });
+  assert.equal(unchanged.status, 303);
+  assert.equal(unchanged.headers.get("location"), "/categories");
+  assert.deepEqual(snapshot(), before);
+});
+
+test("accepts the 100th category, rejects the 101st, then permits a replacement", async (t) => {
+  const { server, snapshot } = await setupPantry(t);
+  const seeded = categories(parseList(JSON.stringify(snapshot().data)));
+  for (let index = seeded.length; index < 99; index++) {
+    seeded.push({ id: `c${index.toString(16).padStart(12, "0")}`, name: `カテゴリ${index}` });
+  }
+  const db = new DatabaseSync(server.dbPath);
+  try {
+    db.prepare("UPDATE pantry SET data = ? WHERE id = 1").run(
+      JSON.stringify({ $categories: { categories: seeded } }),
+    );
+  } finally {
+    db.close();
+  }
+  assert.equal(categories(parseList(JSON.stringify(snapshot().data))).length, 99);
+
+  assert.equal(
+    (await post(server.url, { rev: "0", action: "add-category", name: "100件目" })).status,
+    303,
+  );
+  const beforeRejectedAdd = snapshot();
+  assert.equal(
+    (await post(server.url, { rev: "1", action: "add-category", name: "101件目" })).status,
+    400,
+  );
+  assert.deepEqual(snapshot(), beforeRejectedAdd);
+
+  const hundredth = categories(parseList(JSON.stringify(snapshot().data))).find(
+    (item) => item.name === "100件目",
+  );
+  assert.ok(hundredth);
+  assert.equal(
+    (await post(server.url, { rev: "1", action: "delete-category", id: hundredth.id })).status,
+    303,
+  );
+  assert.equal(
+    (await post(server.url, { rev: "2", action: "add-category", name: "101件目" })).status,
+    303,
+  );
+  assert.equal(categories(parseList(JSON.stringify(snapshot().data))).length, 100);
+});
