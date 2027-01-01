@@ -1,6 +1,21 @@
 import rows from "./foods.json" with { type: "json" };
 
-export type Item = { stock?: number; target?: number; done?: boolean };
+export const groups = {
+  meat: "お肉",
+  vegetables: "野菜・きのこ",
+  chilled: "豆腐・卵・その他",
+  frozen: "冷凍野菜",
+  pantry: "常備品・調味料",
+};
+
+type Definition = Omit<(typeof foods)[number], "id">;
+export type Item = {
+  stock?: number;
+  target?: number;
+  done?: boolean;
+  definition?: Definition;
+  deleted?: true;
+};
 export type List = Record<string, Item>;
 export const maxQuantity = 99999;
 
@@ -11,11 +26,63 @@ function isQuantity(value: unknown, field: "stock" | "target"): value is number 
   return field === "target" ? Number.isInteger(value) : Number(value.toFixed(2)) === value;
 }
 
-function isItem(value: unknown): value is Item {
+function readQuantity(raw: string | null, field: "stock" | "target") {
+  // Accept decimal and exponent notation from number inputs, but not hex or whitespace.
+  if (!raw || !/^-?(?:\d+|\d*\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)) return null;
+  const value = Number(raw);
+  return isQuantity(value, field) ? value : null;
+}
+
+function normalizeName(name: string) {
+  // Match the whitespace users see in HTML, including names stored before this change.
+  return name
+    .trim()
+    .replace(/[ \t]+/g, " ")
+    .normalize();
+}
+
+function validText(value: unknown, limit: number) {
+  return (
+    typeof value === "string" &&
+    value.length <= limit &&
+    value.trim() === value &&
+    value.length > 0 &&
+    !/[\r\n]/.test(value)
+  );
+}
+
+function isDefinition(value: unknown): value is Definition {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "name" in value &&
+    validText(value.name, 60) &&
+    "unit" in value &&
+    validText(value.unit, 10) &&
+    "group" in value &&
+    typeof value.group === "string" &&
+    Object.hasOwn(groups, value.group) &&
+    "base" in value &&
+    isQuantity(value.base, "target") &&
+    "pack" in value &&
+    isQuantity(value.pack, "target") &&
+    value.pack > 0 &&
+    (value.group === "pantry"
+      ? value.base === 1 && value.pack === 1
+      : value.group !== "frozen" || value.pack === 1)
+  );
+}
+
+function isItem([id, value]: [string, unknown]): boolean {
   return (
     typeof value === "object" &&
     value !== null &&
     !Array.isArray(value) &&
+    (!("deleted" in value) ||
+      (value.deleted === true &&
+        foods.some((f) => f.id === id) &&
+        Object.keys(value).length === 1)) &&
+    (!("definition" in value) || (/^u[0-9a-f]{12}$/.test(id) && isDefinition(value.definition))) &&
     (!("stock" in value) || isQuantity(value.stock, "stock")) &&
     (!("target" in value) || isQuantity(value.target, "target")) &&
     (!("done" in value) || typeof value.done === "boolean")
@@ -27,7 +94,7 @@ function isList(value: unknown): value is List {
     typeof value === "object" &&
     value !== null &&
     !Array.isArray(value) &&
-    Object.values(value).every(isItem)
+    Object.entries(value).every(isItem)
   );
 }
 
@@ -49,6 +116,43 @@ export const foods = rows.map((row) => {
   return { id, group, name, unit, base, pack };
 });
 
+export function catalog(list: List) {
+  const active = foods.filter((f) => !list[f.id]?.deleted);
+  for (const [id, item] of Object.entries(list)) {
+    if (item.definition) active.push({ ...item.definition, id });
+  }
+  return active;
+}
+
+export function addFood(list: List, form: URLSearchParams): List | string {
+  const name = normalizeName(form.get("name") ?? "");
+  const unit = form.get("unit")?.trim() ?? "";
+  const group = form.get("group") ?? "";
+  if (!validText(name, 60)) return "食材名を1〜60文字で入力してください。";
+  if (!validText(unit, 10)) return "単位を1〜10文字で入力してください。";
+  if (!Object.hasOwn(groups, group)) return "カテゴリを選んでください。";
+  const active = catalog(list);
+  if (active.some((f) => f.group === group && normalizeName(f.name) === name))
+    return "同じカテゴリに同名の食材があります。";
+  // Keep full stock submissions within the 8192-character request limit.
+  if (active.length >= 300) return "登録できる食材は300件までです。";
+  const base = readQuantity(form.get("base"), "target");
+  const pack = readQuantity(form.get("pack"), "target");
+  if (base === null) return "基準量は0〜99999の整数で入力してください。";
+  if (pack === null || pack < 1) return "パックの内容量は1〜99999の整数で入力してください。";
+  if ((group === "frozen" || group === "pantry") && pack !== 1)
+    return "冷凍品と常備品のパックの内容量は1にしてください。";
+  if (group === "pantry" && base !== 1) return "常備品は選択式です。基準量は1にしてください。";
+  let id: string;
+  do {
+    id = `u${crypto.randomUUID().slice(-12)}`;
+  } while (Object.hasOwn(list, id));
+  return {
+    ...list,
+    [id]: { definition: { name, unit, group, base, pack } },
+  };
+}
+
 // Restock frozen items at one-third of the target or less. Buy pantry items only when selected.
 export function buy(food: (typeof foods)[number], item: Item = {}) {
   const target = item.target ?? food.base;
@@ -59,19 +163,32 @@ export function buy(food: (typeof foods)[number], item: Item = {}) {
 }
 
 export function countRemaining(list: List) {
-  return foods.filter((food) => buy(food, list[food.id]) > 0 && !list[food.id]?.done).length;
+  return catalog(list).filter((food) => buy(food, list[food.id]) > 0 && !list[food.id]?.done)
+    .length;
 }
 
 // Keep only overrides and reject invalid input before writing to the database.
 export function change(list: List, form: URLSearchParams): List | null {
   const action = form.get("action");
   const next: List = {};
+  const active = catalog(list);
+  if (action === "delete") {
+    const id = form.get("id");
+    if (!id || !active.some((f) => f.id === id)) return null;
+    const updated = { ...list };
+    if (list[id]?.definition) delete updated[id];
+    else updated[id] = { deleted: true };
+    return updated;
+  }
   if (action === "check") {
-    const food = foods.find((f) => f.id === form.get("id"));
+    const food = active.find((f) => f.id === form.get("id"));
     if (!food || !buy(food, list[food.id])) return null;
   } else if (action !== "reset" && action !== "stock" && action !== "target") return null;
 
-  for (const { id, group, base } of foods) {
+  for (const [id, item] of Object.entries(list)) {
+    if (item.deleted) next[id] = item;
+  }
+  for (const { id, group, base } of active) {
     const old = list[id] ?? {};
     const item: Item = { ...old };
     if (action === "reset") {
@@ -82,18 +199,15 @@ export function change(list: List, form: URLSearchParams): List | null {
     } else if (group === "pantry") {
       if (action === "stock") item.stock = Number(form.has(id));
     } else {
-      const raw = form.get(id);
-      // Accept decimal and exponent notation from number inputs, but not hex or whitespace.
-      if (!raw || !/^-?(?:\d+|\d*\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)) return null;
-      const value = Number(raw);
-      if (!isQuantity(value, action)) return null;
+      const value = readQuantity(form.get(id), action);
+      if (value === null) return null;
       if (action === "target") {
         item.target = value === base ? undefined : value;
       } else item.stock = value;
     }
     if (!item.stock) delete item.stock;
     if (!item.done || item.stock !== old.stock || item.target !== old.target) delete item.done;
-    if (item.stock || item.target !== undefined || item.done) next[id] = item;
+    if (item.definition || item.stock || item.target !== undefined || item.done) next[id] = item;
   }
   return next;
 }

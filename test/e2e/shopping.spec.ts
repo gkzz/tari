@@ -90,3 +90,33 @@ test.describe("without JavaScript", () => {
     await expect(page.locator("#row-pork")).toHaveAttribute("aria-pressed", "true");
   });
 });
+
+test("adds, checks, cancels deletion and removes a food on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/target");
+  await page.getByText("食材の追加・削除").click();
+  const name = "牛肉<&>";
+  await page.getByLabel("食材名").fill(name);
+  await page.getByLabel("基準量").fill("5");
+  await page.getByLabel("1パックの内容量").fill("3");
+  await page.getByText("追加する").click();
+  await expect(page.getByRole("alert")).toHaveText("食材を追加しました。");
+  await page.goto("/");
+  await page.getByLabel(name).fill("2");
+  await page.getByText("保存して買い物リストを見る").click();
+  const row = page.getByRole("button", { name: /牛肉/ });
+  await expect(row).toContainText("1パック（3個）");
+  await row.click();
+  await expect(row).toHaveAttribute("aria-pressed", "true");
+  await page.goto("/foods");
+  const summary = page.locator("summary").filter({ hasText: name });
+  await summary.click();
+  await expect(page.getByText("「牛肉<&>」を削除しますか？")).toBeVisible();
+  await page.getByRole("link", { name: "キャンセル" }).click();
+  await page.reload();
+  await summary.click();
+  await page.getByRole("button", { name: "削除する" }).click();
+  await expect(page.getByRole("alert")).toHaveText("食材を削除しました。");
+  await page.goto("/list");
+  await expect(row).toHaveCount(0);
+});

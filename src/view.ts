@@ -1,21 +1,52 @@
-import { buy, countRemaining, foods, type List, maxQuantity } from "./food.ts";
+import { buy, catalog, countRemaining, groups, type List, maxQuantity } from "./food.ts";
 
-export const groups = {
-  meat: "お肉",
-  vegetables: "野菜・きのこ",
-  chilled: "豆腐・卵・その他",
-  frozen: "冷凍野菜",
-  pantry: "常備品・調味料",
-};
+export { groups };
+
 const notices = {
+  added: "食材を追加しました。",
+  deleted: "食材を削除しました。",
   conflict:
     "別の更新があったため、直前の操作は保存されませんでした。最新の内容を確認し、もう一度操作してください。",
   saved: "基準量を保存しました。",
   reset: "基準量を残して、新しい週に切り替えました。",
 };
 
-// Render only catalog entries, fixed labels, and validated numbers in HTML.
-export function render(path: string, list: List, rev: number, msg: string | null) {
+function escapeHtml(text: string) {
+  return text
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function fields(values: URLSearchParams) {
+  const value = (key: string, fallback = "") => escapeHtml(values.get(key) ?? fallback);
+  const options = Object.entries(groups)
+    .map(
+      ([key, title]) =>
+        `<option value="${key}" ${values.get("group") === key ? "selected" : ""}>${title}</option>`,
+    )
+    .join("");
+  return `<section class="add"><h2>食材を追加</h2>
+    <label>食材名<input name="name" required maxlength="60" value="${value("name")}"></label>
+    <label>カテゴリ<select name="group">${options}</select></label>
+    <label>単位<input name="unit" required maxlength="10" value="${value("unit", "個")}"></label>
+    <label>基準量<input name="base" type="number" inputmode="numeric" required min="0" max="${maxQuantity}" value="${value("base", "1")}"></label>
+    <label>1パックの内容量<input name="pack" type="number" inputmode="numeric" required min="1" max="${maxQuantity}" value="${value("pack", "1")}"></label>
+    <p>3個入りなら単位は「個」、内容量は3です。ばら売り・冷凍品・常備品の内容量は1にしてください。冷凍品の基準量は1袋分、常備品は選択式のため1です。</p>
+    <button class="save">追加する</button></section>`;
+}
+
+export function render(
+  path: string,
+  list: List,
+  rev: number,
+  msg: string | null,
+  error = "",
+  values = new URLSearchParams(),
+) {
+  const manage = path === "/foods";
+  const foods = catalog(list);
   const shopping = path === "/list",
     target = path === "/target";
   const note = msg && Object.hasOwn(notices, msg) ? notices[msg as keyof typeof notices] : "";
@@ -27,7 +58,15 @@ export function render(path: string, list: List, rev: number, msg: string | null
     if (target && group === "pantry") continue;
     let rows = "";
     for (const f of foods.filter((f) => f.group === group)) {
-      const { id, name, base, pack, unit } = f;
+      const { id, base, pack } = f;
+      const name = escapeHtml(f.name);
+      const unit = escapeHtml(f.unit);
+      if (manage) {
+        rows += `<details class="remove"><summary>${name}<span>削除</span></summary>
+          <p>「${name}」を削除しますか？ 残量・基準量・購入チェックも消えます。</p>
+          ${form("delete")}<a href="/foods">キャンセル</a><button name="id" value="${id}">削除する</button></form></details>`;
+        continue;
+      }
       const item = list[id] ?? {},
         goal = item.target ?? base,
         qty = buy(f, item);
@@ -35,9 +74,9 @@ export function render(path: string, list: List, rev: number, msg: string | null
         if (!qty) continue;
         const amount =
           group === "frozen"
-            ? `1袋（${qty}g）`
+            ? `1袋（${qty}${unit}）`
             : pack > 1
-              ? `${qty / pack}パック（${qty}個）`
+              ? `${qty / pack}パック（${qty}${unit}）`
               : qty + unit;
         rows += `${form("check")}<button id="row-${id}" name="id" value="${id}" aria-pressed="${!!item.done}">
           <span>${item.done ? "☑" : "☐"}　${name}</span><strong>${amount}</strong></button></form>`;
@@ -64,8 +103,14 @@ export function render(path: string, list: List, rev: number, msg: string | null
     <h1>今週の買い足し</h1>未購入 <b>${left}</b> 品</div><img src="/basket.svg" alt=""></header>
     <nav><a href="/" aria-current="${path === "/"}">残量入力</a>
     <a href="/list" aria-current="${shopping}">買い物リスト</a>
-    <a href="/target" aria-current="${target}">基準量</a></nav>
-    ${note ? `<p role="alert">${note}</p>` : ""}<p>${tips}</p>
+    <a href="/target" aria-current="${target || manage}">基準量</a></nav>
+    ${note ? `<p role="alert">${note}</p>` : ""}${
+      manage
+        ? `<a class="manage" href="/target">基準量に戻る</a>
+      ${error ? `<p role="alert">${escapeHtml(error)}</p>` : ""}
+      ${form("add")}${fields(values)}</form><h2>食材を削除</h2>${content || "<p>登録された食材はありません。</p>"}`
+        : `<p>${tips}</p>
+      ${target ? '<a class="manage" href="/foods">食材の追加・削除</a>' : ""}
     ${
       shopping
         ? `<p id="status" role="status">${left ? "" : "買い足すものはありません。"}</p>
@@ -73,6 +118,8 @@ export function render(path: string, list: List, rev: number, msg: string | null
         : form(target ? "target" : "stock") +
           content +
           `<button class="save">${target ? "基準量を保存" : "保存して買い物リストを見る"}</button></form>`
+    }
+    `
     }
     <details><summary>次の週へ</summary><p>二人の残量と購入チェックが消えます。</p>
     ${form("reset")}<button>基準量だけ残してリセット</button></form></details></body></html>`;
