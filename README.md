@@ -53,7 +53,7 @@ Open [localhost:8787](http://localhost:8787). The server listens only on
 
 1. Open **基準量 → 食材の管理** to add tomatoes (トマト). Pick a category,
    keep the default rule (**通常**) and enter 個 for the unit, 3 for the
-   weekly target and 1 for the quantity per pack.
+   weekly target and 1 for the quantity per pack. Select **追加する** to save.
 2. On **残量入力**, enter 1 for tomatoes. Select **保存して買い物リストを見る**
    to save and open the shopping list. You should see two tomatoes to buy.
 3. Select the food name to check it off. This saves the check mark and
