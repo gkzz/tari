@@ -1,26 +1,21 @@
 # tari
 
-[日本語](README.ja.md)
+English | [日本語](README.ja.md)
 
-A grocery shopping planner based on what you already have.
-
-Enter your current stock and let tari calculate what to buy for the week.
-The app runs locally and has a Japanese interface.
-
-## Demo
-
-Set a weekly target of three tomatoes. With one left at home, tari puts two on your shopping list.
-
-![Add tomatoes, remove cabbage, enter one tomato in stock and check off the other two.](docs/demo/tari-foods-en.gif)
+tari turns the groceries you have at home into a shopping list for the week.
+It runs on your computer and opens in your browser. The interface is in Japanese.
 
 ## Features
 
-- Set weekly targets and round purchases up to whole packs.
-- Restock frozen items when one-third or less of the target remains.
-- Select pantry staples and check off purchases as you shop.
-- Add, rename or remove foods and keep your selections and targets across weeks.
+- Set weekly targets once, then enter your stock to see how much to buy.
+- Round purchases up to whole packs and restock frozen foods when supplies run low.
+- Organize foods into categories and keep your catalog and targets from week to week.
 
-See the [household and pantry model](docs/schema.md) for membership and storage rules.
+## Demo
+
+If you use three tomatoes a week and have one left, tari adds two to your shopping list.
+
+![Add tomatoes, remove cabbage, enter one tomato in stock and check off the other two.](docs/demo/tari-foods-en.gif)
 
 ## Requirements
 
@@ -56,31 +51,90 @@ Open [localhost:8787](http://localhost:8787). The server listens only on
 
 ## Usage
 
-1. Enter the amounts you have and save to open the shopping list.
-   For example, if you have 150 g of pork loin and your target is 400 g,
-   tari adds 250 g to the list.
-2. Select an item to mark it as purchased. This saves the check mark
-   without changing your stock.
-3. Adjust your weekly targets as needed. Set a target to zero to skip an item.
-   For pantry staples, clear the checkbox on the stock page and save.
-4. Open **基準量 → 食材の管理** to manage up to 300 foods. Names must
-   be unique within a category. Enter the quantity per pack in the same unit
-   as the target. Use 1 for loose items, frozen foods and pantry staples.
-   For frozen foods the target is the amount in one bag. For pantry staples
-   use a target of 1 and select them on the stock page.
-   Choose the purchase rule when adding a food. The default is **通常**
-   (ordinary purchases). Choose **冷凍品** for frozen items or **常備品**
-   for manual selection. The rule stays fixed even if you move the food.
-5. Select **編集** to rename a food or change its category. Its stock, target and check mark stay intact.
-   To remove a food, expand its row and confirm the name. This also clears
-   its stock, target and check mark. Adding the name again starts fresh.
-6. Open **基準量 → カテゴリの管理** to manage up to 100 categories.
-   Move all foods out of a category before deleting it. If you delete the
-   last category, create one here before adding a food.
-7. Start a new week to clear stock and check marks. Catalog changes persist.
+1. Open **基準量 → 食材の管理** to add tomatoes (トマト). Pick a category,
+   keep the default rule (**通常**) and enter 個 for the unit, 3 for the
+   weekly target and 1 for the quantity per pack.
+2. On **残量入力**, enter 1 for tomatoes. Select **保存して買い物リストを見る**
+   to save and open the shopping list. You should see two tomatoes to buy.
+3. Select the food name to check it off. This saves the check mark and
+   leaves your stock unchanged.
+
+Use **次の週へ** to reset stock and check marks for the next week.
+Your foods, categories and targets carry over.
+
+### Purchase rules
+
+| Rule | When to buy | Example |
+| --- | --- | --- |
+| 通常 (default) | Buy the shortfall, rounded up to whole packs. | If you need two more and each pack holds three, buy one pack. |
+| 冷凍品 (frozen) | Buy one bag when a third or less of the target remains. | For a 300 g bag, restock at 100 g or less. |
+| 常備品 (staples) | Select items on the stock page when you need them. | Check soy sauce only when it runs low. |
+
+### Manage foods and categories
+
+Open **基準量 → 食材の管理** to manage up to 300 foods. Names must be unique
+within a category. Choose a purchase rule when adding a food. The rule is permanent.
+
+- Enter the pack quantity in the same unit as the target. Use 1 for loose
+  items, frozen foods and staples. For frozen foods, set the target to the
+  amount in one bag. For staples, set it to 1.
+- Select **編集** to rename a food or move it to another category.
+  Its stock, target and check mark stay intact.
+- To skip a food, set its target to zero or clear its checkbox for staples.
+  Save your changes.
+- To delete a food, expand its row and confirm the name. This clears its
+  stock, target and check mark. Adding the name again starts fresh.
+
+Open **基準量 → カテゴリの管理** to add or rename categories (up to 100).
+Only empty categories can be deleted. If you delete the last category,
+create one here before adding a food.
 
 The shopping list refreshes when another tab saves a change. If tari rejects
 a save because your form is out of date, reload the page and reapply your edits.
+
+## Data storage
+
+tari creates `data/tari.sqlite` on first launch. All browsers on the same
+machine share this database. These instructions cover the local SQLite server.
+
+### Before upgrading
+
+1. Note the current app version, a few stock values, targets and check marks.
+2. Close all tari tabs and stop the server. Copy the entire `data/` directory
+   to a private location outside the repository. Label the copy with the
+   version and date. Confirm that it contains `tari.sqlite`.
+3. Start the new version with the original directory. Check the values you
+   noted before making changes. Existing lists need no manual migration.
+
+### Rolling back
+
+Older versions may reject custom categories, lose moves or apply the wrong
+purchase rules. Keep the upgraded database separate from the older app.
+
+Even versions that support adding and deleting foods can ignore renamed
+default foods and discard their name overrides on save. Restore the backup
+that matches the older version using the steps below.
+
+Never let the old version save to the upgraded database. It can drop added
+foods and bring back deleted defaults. Restoring a backup returns the list
+to the time of the backup, including stock, targets and check marks.
+
+If you have no pre-upgrade backup, stay on the newer version with its current data.
+
+1. Close all tabs and stop the server. Move the current `data/` directory
+   to a separate private location. Keep both copies.
+2. Switch to the matching older version. Copy the entire pre-upgrade backup
+   into place as `data/`. Check that `data/tari.sqlite` exists before starting
+   the server. Do not combine files from different copies.
+3. Run `mise run dev` and open a fresh tab. Verify the stock, targets and
+   check marks you noted. If the list looks wrong, stop before saving and
+   check the version and backup path.
+
+To return to the newer list, stop the server, keep the rollback directory
+separate and restore a copy of the newer directory with the newer app.
+The two copies do not merge changes.
+
+See the [household and pantry model](docs/schema.md) for membership and storage rules.
 
 ## Development
 
@@ -174,45 +228,3 @@ mise run test:visual:update  # Refresh baselines after intentional UI changes
 
 Review the updated images before committing them. CI runs static checks,
 unit tests, integration tests, visual tests, and E2E tests as separate jobs.
-
-## Data storage
-
-tari creates `data/tari.sqlite` on first launch. All browsers on the same
-machine share this database. These instructions cover the local SQLite server.
-
-### Before upgrading
-
-1. Note the current app version, a few stock values, targets and check marks.
-2. Close all tari tabs and stop the server. Copy the entire `data/` directory
-   to a private location outside the repository. Label the copy with the
-   version and date. Confirm that it contains `tari.sqlite`.
-3. Start the new version with the original directory. Check the values you
-   noted before making changes. Existing lists need no manual migration.
-
-### Rolling back
-
-Older versions may reject custom categories, lose moves or apply the wrong
-purchase rules. Keep the upgraded database separate from the older app.
-
-Even versions that support adding and deleting foods can ignore renamed
-default foods and discard their name overrides on save. Restore the backup
-that matches the older version using the steps below.
-
-Never let the old version save to the upgraded database. It can drop added
-foods and bring back deleted defaults. Restoring a backup returns the list
-to the time of the backup, including stock, targets and check marks.
-
-If you have no pre-upgrade backup, stay on the newer version with its current data.
-
-1. Close all tabs and stop the server. Move the current `data/` directory
-   to a separate private location. Keep both copies.
-2. Switch to the matching older version. Copy the entire pre-upgrade backup
-   into place as `data/`. Check that `data/tari.sqlite` exists before starting
-   the server. Do not combine files from different copies.
-3. Run `mise run dev` and open a fresh tab. Verify the stock, targets and
-   check marks you noted. If the list looks wrong, stop before saving and
-   check the version and backup path.
-
-To return to the newer list, stop the server, keep the rollback directory
-separate and restore a copy of the newer directory with the newer app.
-The two copies do not merge changes.
